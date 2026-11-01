@@ -14,7 +14,6 @@ namespace DeSwitcher.Modes
     internal static class RegistryMode
     {
         private static CSharpModLoader loader;
-        private static readonly HashSet<Type> bgDone = new HashSet<Type>();
 
         public static void Apply(Harmony harmony, Assembly game)
         {
@@ -33,6 +32,10 @@ namespace DeSwitcher.Modes
             var perfInst = AccessTools.Method(catalog, "PerformInstantiation");
             if (perfInst != null)
                 harmony.Patch(perfInst, postfix: new HarmonyMethod(typeof(RegistryMode), nameof(AfterInstantiate)));
+
+            var createNew = AccessTools.Method(AccessTools.TypeByName("ObjectState"), "CreateNew");
+            if (createNew != null)
+                harmony.Patch(createNew, postfix: new HarmonyMethod(typeof(RegistryMode), nameof(AfterCreateNew)));
 
             ModLoaderRegistry.AddLoader(loader);
             Log.Info("CSharpModLoader registered");
@@ -160,9 +163,8 @@ namespace DeSwitcher.Modes
                 return;
             try
             {
-                PerformSpawn("beforeSpawnByAsset", e, __result);
-                PerformSpawn("afterSpawnByAsset", e, __result);
-                RaiseItemSpawned(e, __result);
+                PerformBeforeSpawn(e, __result);
+                AfterSpawn(e, __result, !gameRaisesSpawned);
             }
             catch (Exception ex)
             {
@@ -170,19 +172,19 @@ namespace DeSwitcher.Modes
             }
         }
 
-        private static Type spawnArgsType;
-        private static MethodInfo invokeItemSpawned;
+        private static readonly bool gameRaisesSpawned = AccessTools.TypeByName("ModEvents") != null;
+        private static readonly Type spawnArgsType = AccessTools.TypeByName("UserSpawnEventArgs");
+        private static readonly FieldInfo shouldRemove = AccessTools.Field(AccessTools.TypeByName("CatalogBehaviour"), "ShouldRemoveToRemoveWhenModded");
 
-        private static void RaiseItemSpawned(object asset, GameObject instance)
+        private static readonly MethodInfo invokeBeforeSpawned = AccessTools.Method(AccessTools.TypeByName("ModAPI"), "InvokeBeforeItemSpawned");
+        private static readonly MethodInfo invokeSpawned = AccessTools.Method(AccessTools.TypeByName("ModAPI"), "InvokeItemSpawned");
+
+        private static void RaiseSpawnEvent(MethodInfo invoke, object asset, GameObject instance)
         {
-            if (spawnArgsType == null)
-                spawnArgsType = AccessTools.TypeByName("UserSpawnEventArgs");
-            if (invokeItemSpawned == null)
-                invokeItemSpawned = AccessTools.Method(AccessTools.TypeByName("ModAPI"), "InvokeItemSpawned");
-            if (spawnArgsType == null || invokeItemSpawned == null)
+            if (spawnArgsType == null || invoke == null)
                 return;
             object args = Activator.CreateInstance(spawnArgsType, instance, asset);
-            invokeItemSpawned.Invoke(null, new object[] { instance, args });
+            invoke.Invoke(null, new object[] { CatalogMain(), args });
         }
 
         private static bool BeforeLoadStep(object __instance, ref IEnumerator __result)
@@ -201,22 +203,20 @@ namespace DeSwitcher.Modes
             yield break;
         }
 
-        private static readonly List<object> savedCategories = new List<object>();
+        private static readonly MethodInfo resetMain = AccessTools.Method(AccessTools.TypeByName("ModificationManager"), "InvokeMain");
 
         private static void AfterPopulate()
         {
             try
             {
+                resetMain?.Invoke(null, null);
+                Traverse.Create(AccessTools.TypeByName("ModAPI")).Property("Draw").SetValue(Traverse.Create(AccessTools.TypeByName("ModdingApi")).Property("Draw").GetValue());
                 foreach (var lm in loader.Loaded.Where(m => m.Info.Active && m.Assembly != null))
                 {
                     loader.InvokeOnLoad(lm);
-                    if (!lm.MainDone)
-                    {
-                        loader.InvokeMain(lm);
-                        lm.MainDone = true;
-                    }
+                    loader.InvokeMain(lm);
+                    lm.MainDone = true;
                 }
-                SyncCategories();
                 ApplyModifications();
                 InstantiateBackgroundScripts();
             }
@@ -226,18 +226,20 @@ namespace DeSwitcher.Modes
             }
         }
 
-        private static void SyncCategories()
+        public static void AfterCreateNew(GameObject __result)
         {
-            object main = CatalogMain();
-            var modded = main != null ? Traverse.Create(main).Field("ModdedCatalog").GetValue() as IList : null;
-            if (modded == null)
+            var asset = __result != null ? __result.GetComponent<SerialiseInstructions>()?.OriginalSpawnableAsset : null;
+            if (asset == null)
                 return;
-            foreach (var c in modded)
-                if (c != null && !savedCategories.Contains(c))
-                    savedCategories.Add(c);
-            foreach (var c in savedCategories)
-                if (!modded.Contains(c))
-                    modded.Add(c);
+            try
+            {
+                PerformBeforeSpawn(asset, __result);
+                PerformAfterSpawn(asset, __result);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Spawn hook failed: " + ex);
+            }
         }
 
         private static void ApplyModifications()
@@ -277,8 +279,6 @@ namespace DeSwitcher.Modes
                 return;
             foreach (Type type in scripts.Cast<Type>())
             {
-                if (!bgDone.Add(type))
-                    continue;
                 try
                 {
                     new GameObject("Background script: " + type.Name, type);
@@ -303,20 +303,34 @@ namespace DeSwitcher.Modes
             Traverse.Create(compat).Field("AfterSpawn").SetValue(after);
         }
 
-        public static void PerformBeforeSpawn(object asset, GameObject instance) => PerformSpawn("beforeSpawnByAsset", asset, instance);
+        public static void PerformBeforeSpawn(object asset, GameObject instance)
+        {
+            PerformSpawn("beforeSpawnByAsset", asset, instance);
+            RaiseSpawnEvent(invokeBeforeSpawned, asset, instance);
+        }
 
-        public static void PerformAfterSpawn(object asset, GameObject instance) => PerformSpawn("afterSpawnByAsset", asset, instance);
+        public static void PerformAfterSpawn(object asset, GameObject instance) => AfterSpawn(asset, instance, true);
 
-        private static void PerformSpawn(string field, object asset, GameObject instance)
+        private static void AfterSpawn(object asset, GameObject instance, bool raise)
+        {
+            shouldRemove?.SetValue(null, true);
+            if (PerformSpawn("afterSpawnByAsset", asset, instance) && shouldRemove?.GetValue(null) is bool remove && remove)
+                foreach (var extra in instance.GetComponentsInChildren<RemoveWhenModded>())
+                    UnityEngine.Object.Destroy(extra.gameObject);
+            if (raise)
+                RaiseSpawnEvent(invokeSpawned, asset, instance);
+        }
+
+        private static bool PerformSpawn(string field, object asset, GameObject instance)
         {
             object main = CatalogMain();
             var map = Traverse.Create(main).Field(field).GetValue() as IDictionary;
             object info = Traverse.Create(asset).Field("RelevantModMetadata").GetValue();
             if (map == null || info == null || !map.Contains(asset))
-                return;
+                return false;
             var action = map[asset] as Action<GameObject>;
             if (action == null)
-                return;
+                return false;
             object gameMeta = loader.GameMetaForInfo(info);
             try
             {
@@ -326,6 +340,7 @@ namespace DeSwitcher.Modes
             {
                 Debug.LogError(e);
             }
+            return true;
         }
     }
 

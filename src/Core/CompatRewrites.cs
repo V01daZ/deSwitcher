@@ -17,6 +17,7 @@ namespace DeSwitcher.Core
             ["GameVersion.IsAtLeast"] = "LegacyGameVersionUtils",
             ["GameVersion.IsNewerThan"] = "LegacyGameVersionUtils",
             ["GameVersion.ParseBuildIndex"] = "LegacyGameVersionUtils",
+            ["FanBehaviour.HalfPi"] = "DeSwitcherCompat",
         };
     }
 }

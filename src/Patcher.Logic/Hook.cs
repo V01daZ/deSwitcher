@@ -158,6 +158,10 @@ namespace DeSwitcher.Patcher.Logic
                 catalog.Methods.Add(getter);
                 catalog.Properties.Add(new PropertyDefinition("LocalItems", PropertyAttributes.None, contraptions.ReturnType) { GetMethod = getter });
             }
+
+            var identity = module.GetType("SerialisableIdentity");
+            if (identity != null && !identity.Fields.Any(f => f.Name == "IdentityForInspector"))
+                identity.Fields.Add(new FieldDefinition("IdentityForInspector", FieldAttributes.Public | FieldAttributes.NotSerialized, module.TypeSystem.String));
         }
 
         private static bool HasStatic(TypeDefinition type, string name, params TypeReference[] parameters) =>

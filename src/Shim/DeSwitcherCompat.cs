@@ -21,6 +21,20 @@ public static class DeSwitcherCompat
     }
 
     public static void PerformMod(string assetName, GameObject instance) => PerformAfterSpawn(assetName, instance);
+
+    public const float HalfPi = (float)Math.PI / 2f;
+}
+
+public static class DeSwitcherIdentityCompat
+{
+    extension(SerialisableIdentity identity)
+    {
+        public string IdentityForInspector
+        {
+            get => identity.UniqueIdentity.ToString();
+            set { }
+        }
+    }
 }
 
 public static class DeSwitcherLoaderCompat

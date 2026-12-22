@@ -23,7 +23,7 @@ namespace DeSwitcher.Setup
                 if (e.Args.Length > 2)
                     Words.Russian = e.Args[2] == "ru";
                 Words.Save();
-                Shutdown((int)Installer.Install(e.Args[1], Package.Open()));
+                Shutdown(Installer.Install(e.Args[1], Package.Open()).ExitCode);
                 return;
             }
             new MainWindow().Show();

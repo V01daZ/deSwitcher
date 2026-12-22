@@ -64,7 +64,10 @@ namespace DeSwitcher.Setup
             ["e.NeedsVerify"] = ("Файлы игры изменены другим патчем. Проверьте их в Steam, потом запустите установщик ещё раз", "Another patch changed the game files. Verify them in Steam, then run this again"),
             ["e.NoAccess"] = ("Windows не даёт записать файлы в папку игры", "Windows does not allow writing to the game folder"),
             ["e.GameRunning"] = ("Закройте People Playground, чтобы продолжить", "Close People Playground to continue"),
-            ["e.FilesMissing"] = ("Часть файлов пропала при установке. Скорее всего, их убрал антивирус", "Some files disappeared during the install. An antivirus probably removed them"),
+            ["e.FilesMissing"] = ("При установке пропал файл. Возможно, его убрал антивирус", "A file disappeared during the install. An antivirus may have removed it"),
+            ["e.Antivirus"] = ("Установку остановил антивирус", "Your antivirus stopped the install"),
+            ["e.Blocked"] = ("Windows не дала запустить deSwitcher", "Windows did not let deSwitcher start"),
+            ["help"] = ("Не получается? Пришлите нам скриншот этого окна", "Still stuck? Send us a screenshot of this window"),
             ["e.Cancelled"] = ("Без разрешения Windows записать файлы в эту папку нельзя", "Windows permission is needed to write to this folder")
         };
 

@@ -12,9 +12,12 @@ namespace DeSwitcher.Setup
     internal sealed class Package
     {
         private const string Header = "deSwitcher update ";
+        public const string Proxy = "version.dll";
+        public const string Config = "doorstop_config.ini";
 
         public Version Version { get; private set; }
         public Dictionary<string, string> Hashes { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public List<string> Names { get; } = new List<string>();
 
         public static Package Open()
         {
@@ -37,8 +40,12 @@ namespace DeSwitcher.Setup
                         string name = lines[i].IndexOf(' ') == 64 ? lines[i].Substring(65) : null;
                         if (!IsSafe(name))
                             return null;
-                        package.Hashes[name.Replace('/', Path.DirectorySeparatorChar)] = lines[i].Substring(0, 64);
+                        name = name.Replace('/', Path.DirectorySeparatorChar);
+                        package.Hashes[name] = lines[i].Substring(0, 64);
+                        package.Names.Add(name);
                     }
+                    package.Names.Add(Proxy);
+                    package.Names.Add(Config);
                     return package;
                 }
             }

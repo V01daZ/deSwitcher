@@ -22,7 +22,51 @@ namespace DeSwitcher.Setup
         NoAccess = 5,
         GameRunning = 6,
         FilesMissing = 7,
-        Cancelled = 8
+        Cancelled = 8,
+        Antivirus = 9,
+        Blocked = 10
+    }
+
+    internal struct Report
+    {
+        private const int InGame = 0x1000;
+        private const int Exited = 0x800000;
+
+        public readonly Outcome Outcome;
+        public readonly int Code;
+
+        public Report(Outcome outcome, int code = 0)
+        {
+            Outcome = outcome;
+            Code = code & 0xFFFFFF;
+        }
+
+        public static implicit operator Report(Outcome outcome) => new Report(outcome);
+
+        public static Report Missing(Package package, string file, bool inGame) =>
+            new Report(Outcome.FilesMissing, package.Names.IndexOf(file) + 1 | (inGame ? InGame : 0));
+
+        public static Report Stopped(int exitCode) => new Report(Outcome.Failed, exitCode & 0xFFFF | Exited);
+
+        public int ExitCode => (int)Outcome | Code << 8;
+
+        public static Report FromExit(int exitCode) =>
+            Enum.IsDefined(typeof(Outcome), exitCode & 0xFF) ? new Report((Outcome)(exitCode & 0xFF), exitCode >> 8) : Stopped(exitCode);
+
+        public string Detail(Package package)
+        {
+            if (Code == 0)
+                return "";
+            if (Outcome == Outcome.FilesMissing)
+            {
+                int index = (Code & InGame - 1) - 1;
+                string file = package != null && index >= 0 && index < package.Names.Count ? package.Names[index] : "?";
+                return file + ((Code & InGame) != 0 ? " (game)" : " (unpack)");
+            }
+            if ((Code & Exited) != 0)
+                return "deSwitcher.exe: " + (Code & 0xFFFF);
+            return "Error " + Code + (Outcome == Outcome.Antivirus ? "" : ": " + new Win32Exception(Code).Message);
+        }
     }
 
     internal static class Installer
@@ -106,7 +150,7 @@ namespace DeSwitcher.Setup
             }
         }
 
-        public static Outcome Install(string game, Package package)
+        public static Report Install(string game, Package package)
         {
             if (package == null)
                 return Outcome.BadPackage;
@@ -120,23 +164,29 @@ namespace DeSwitcher.Setup
                 foreach (string old in Directory.GetDirectories(game, TempPrefix + "*"))
                     Drop(old);
                 Directory.CreateDirectory(temp);
-                if (package.Extract(temp) != null)
-                    return Outcome.FilesMissing;
-                if (!Launcher(temp, "--install", game))
+                string bad = package.Extract(temp);
+                if (bad != null)
+                    return Report.Missing(package, bad, false);
+                if (Launcher(temp, "--install", game) != 0)
                 {
                     Launcher(temp, "--clean", game);
-                    if (!Launcher(temp, "--install", game))
-                        return IsPatched(game) ? Outcome.NeedsVerify : Outcome.Failed;
+                    int exit = Launcher(temp, "--install", game);
+                    if (exit != 0)
+                    {
+                        bad = package.FirstBad(temp);
+                        return IsPatched(game) ? Outcome.NeedsVerify : bad != null ? Report.Missing(package, bad, false) : Report.Stopped(exit);
+                    }
                 }
                 if (IsPatched(game))
                     return Outcome.NeedsVerify;
                 foreach (string stray in Directory.GetFiles(Managed(game), "deSwitcher*.dll"))
                     File.Delete(stray);
-                return Check(game, package) ? Outcome.Done : Outcome.FilesMissing;
+                bad = FirstBad(game, package);
+                return bad == null ? Outcome.Done : Report.Missing(package, bad, true);
             }
-            catch (UnauthorizedAccessException)
+            catch (UnauthorizedAccessException e)
             {
-                return Outcome.NoAccess;
+                return new Report(Outcome.NoAccess, e.HResult & 0xFFFF);
             }
             catch (InvalidDataException)
             {
@@ -144,11 +194,13 @@ namespace DeSwitcher.Setup
             }
             catch (IOException e)
             {
-                return (e.HResult & 0xFFFF) == 225 ? Outcome.FilesMissing : Outcome.Failed;
+                return Refused(e.HResult & 0xFFFF, Outcome.Failed);
             }
-            catch (Win32Exception)
+            catch (Win32Exception e)
             {
-                return Outcome.FilesMissing;
+                return File.Exists(Path.Combine(temp, "deSwitcher.exe"))
+                    ? Refused(e.NativeErrorCode, Outcome.Blocked)
+                    : Report.Missing(package, "deSwitcher.exe", false);
             }
             finally
             {
@@ -156,13 +208,18 @@ namespace DeSwitcher.Setup
             }
         }
 
-        private static bool Check(string game, Package package)
+        private static Report Refused(int code, Outcome otherwise) =>
+            new Report(code == 225 || code == 226 ? Outcome.Antivirus : otherwise, code);
+
+        private static string FirstBad(string game, Package package)
         {
-            string config = Path.Combine(game, "doorstop_config.ini");
-            return package.FirstBad(Home(game)) == null
-                && package.Hashes.TryGetValue(Path.Combine("Doorstop", "version.dll"), out string proxy)
-                && Package.Matches(Path.Combine(game, "version.dll"), proxy)
-                && File.Exists(config) && IsOurs(config);
+            string bad = package.FirstBad(Home(game));
+            if (bad != null)
+                return bad;
+            if (!package.Hashes.TryGetValue(Path.Combine("Doorstop", Package.Proxy), out string proxy) || !Package.Matches(Path.Combine(game, Package.Proxy), proxy))
+                return Package.Proxy;
+            string config = Path.Combine(game, Package.Config);
+            return File.Exists(config) && IsOurs(config) ? null : Package.Config;
         }
 
         private static bool IsPatched(string game)
@@ -171,7 +228,7 @@ namespace DeSwitcher.Setup
             return new[] { "deSwitcher.Boot", "FastComp", "DeswitchCredit", "PpgModRuntimeBridge" }.Any(name => text.IndexOf(name + "\0", StringComparison.Ordinal) >= 0);
         }
 
-        private static bool Launcher(string temp, string op, string game)
+        private static int Launcher(string temp, string op, string game)
         {
             var start = new ProcessStartInfo(Path.Combine(temp, "deSwitcher.exe"), op + " \"" + game.TrimEnd('\\', '/') + "\"")
             {
@@ -181,13 +238,13 @@ namespace DeSwitcher.Setup
             using (var process = Process.Start(start))
             {
                 if (process.WaitForExit(120000))
-                    return process.ExitCode == 0;
+                    return process.ExitCode;
                 process.Kill();
-                return false;
+                return 258;
             }
         }
 
-        public static Outcome Elevated(string game, string lang)
+        public static Report Elevated(string game, string lang)
         {
             var start = new ProcessStartInfo(typeof(Installer).Assembly.Location, "--install \"" + game.TrimEnd('\\', '/') + "\" " + lang)
             {
@@ -199,12 +256,12 @@ namespace DeSwitcher.Setup
                 using (var process = Process.Start(start))
                 {
                     process.WaitForExit();
-                    return Enum.IsDefined(typeof(Outcome), process.ExitCode) ? (Outcome)process.ExitCode : Outcome.Failed;
+                    return Report.FromExit(process.ExitCode);
                 }
             }
-            catch (Win32Exception)
+            catch (Win32Exception e)
             {
-                return Outcome.Cancelled;
+                return e.NativeErrorCode == 1223 ? Outcome.Cancelled : Refused(e.NativeErrorCode, Outcome.Blocked);
             }
         }
 

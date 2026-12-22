@@ -18,6 +18,7 @@ namespace DeSwitcher.Setup
         private readonly DispatcherTimer watch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private string game = Installer.FindGame();
         private Outcome? result;
+        private string detail = "";
         private bool working, running;
         private Action action;
 
@@ -101,27 +102,30 @@ namespace DeSwitcher.Setup
         {
             Show("e." + outcome, button, click);
             Status.Foreground = (Brush)FindResource("Amber");
-            Hint.Text = "";
+            Hint.Text = detail == "" ? "" : Words.Get("help") + "\n" + detail;
         }
 
         private async void Install()
         {
             working = true;
             result = null;
+            detail = "";
             Render();
             Words.Save();
             string target = game, lang = Words.Code;
-            result = await Task.Run(() =>
+            Report report = await Task.Run(() =>
             {
                 try
                 {
                     return Installer.CanWrite(target) ? Installer.Install(target, package) : Installer.Elevated(target, lang);
                 }
-                catch (Exception)
+                catch (Exception e)
                 {
-                    return Outcome.Failed;
+                    return new Report(Outcome.Failed, e.HResult & 0xFFFF);
                 }
             });
+            result = report.Outcome;
+            detail = report.Detail(package);
             working = false;
             running = Installer.GameRunning();
             Render();
@@ -171,7 +175,10 @@ namespace DeSwitcher.Setup
                 result = null;
             }
             else
+            {
                 result = Outcome.NotGame;
+                detail = "";
+            }
             Render();
         }
 

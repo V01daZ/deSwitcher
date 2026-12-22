@@ -12,6 +12,7 @@ namespace DeSwitcher.Runtime
         public bool Loaded;
         public bool Failed;
         public bool Crashed;
+        public string Problem;
     }
 
     public static class ModReport
@@ -29,6 +30,15 @@ namespace DeSwitcher.Runtime
             {
                 Entries.RemoveAll(e => e.Folder == folder);
                 Entries.Add(new ModReportEntry { Folder = folder, Name = name, Status = status, Loaded = loaded, Failed = failed, Crashed = crashed });
+            }
+        }
+
+        public static void Complain(string folder, string name, string problem)
+        {
+            lock (Gate)
+            {
+                Entries.RemoveAll(e => e.Folder == folder);
+                Entries.Add(new ModReportEntry { Folder = folder, Name = name, Status = ModStatus.Clean, Failed = true, Problem = problem });
             }
         }
 

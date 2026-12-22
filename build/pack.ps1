@@ -4,7 +4,8 @@ $root = Resolve-Path "$PSScriptRoot\.."
 $cfg = "Release"
 
 foreach ($p in "Boot", "Compiler", "Runtime", "Modes", "Legacy", "Shim", "Patcher") {
-    dotnet build "$root\src\$p" -c $cfg | Out-Null
+    $log = dotnet build "$root\src\$p" -c $cfg
+    if ($LASTEXITCODE -ne 0) { $log | Write-Host; throw "$p did not build. Nothing was packed." }
 }
 
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
@@ -35,7 +36,14 @@ Remove-Item (Join-Path $comp "profile") -Recurse -Force -ErrorAction SilentlyCon
 Get-ChildItem $Out -Recurse -Filter *.pdb | Remove-Item -Force
 [xml]$props = Get-Content -Raw "$root\Directory.Build.props"
 $version = $props.Project.PropertyGroup.Version
+foreach ($f in Get-ChildItem $homeDir -Recurse -File | Where-Object { $_.Name -like "deSwitcher*.dll" -or $_.Name -like "deSwitcher*.exe" }) {
+    $v = [Reflection.AssemblyName]::GetAssemblyName($f.FullName).Version.ToString(3)
+    if ($v -ne $version) { throw "$($f.Name) has version $v, expected $version. Nothing was packed." }
+}
+$homeRoot = (Resolve-Path $homeDir).Path.Length + 1
 [IO.File]::WriteAllText((Join-Path $homeDir "version.txt"), $version)
+$content = @(Get-ChildItem $homeDir -Recurse -File | ForEach-Object { $_.FullName.Substring($homeRoot).Replace("\", "/") }) + "content.txt" | Sort-Object
+[IO.File]::WriteAllText((Join-Path $homeDir "content.txt"), ($content -join "`n") + "`n")
 
 $pkg = Join-Path $root "out-workshop"
 if (Test-Path $pkg) { Remove-Item $pkg -Recurse -Force }

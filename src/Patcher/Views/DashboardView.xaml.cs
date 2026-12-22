@@ -13,6 +13,7 @@ namespace DeSwitcher.Patcher.Views
     {
         public string Name;
         public ModStatus Status;
+        public bool Workshop;
     }
 
     public partial class DashboardView : UserControl
@@ -140,6 +141,8 @@ namespace DeSwitcher.Patcher.Views
         private UIElement ModRowView(ModRow m)
         {
             var name = new TextBlock { Text = m.Name, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
+            if (m.Workshop)
+                name.Inlines.Add(new System.Windows.Documents.Run("  Steam Workshop") { FontSize = 10.5, Foreground = (Brush)FindResource("Dim") });
             var tag = Tag(m.Status);
             var panel = new DockPanel { Margin = new Thickness(14, 10, 14, 10) };
             DockPanel.SetDock(tag, Dock.Right);

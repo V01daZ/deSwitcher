@@ -12,12 +12,12 @@ namespace Doorstop
         public static void Start()
         {
             AppDomain.CurrentDomain.AssemblyResolve += DeSwitcher.Boot.Entry.Resolve;
-            DeSwitcher.Boot.SteamUpdate.Run(DeSwitcher.Boot.Entry.GameDir, DeSwitcher.Boot.Entry.HomeDir, DeSwitcher.Boot.Entry.Log);
             if (System.IO.File.Exists(System.IO.Path.Combine(DeSwitcher.Boot.Entry.HomeDir, "off.txt")))
             {
                 DeSwitcher.Boot.Entry.Log("Turned off by off.txt");
                 return;
             }
+            DeSwitcher.Boot.SteamUpdate.Run(DeSwitcher.Boot.Entry.GameDir, DeSwitcher.Boot.Entry.HomeDir, DeSwitcher.Boot.Entry.Log);
             DeSwitcher.Boot.Preload.Run();
         }
     }
@@ -36,7 +36,10 @@ namespace DeSwitcher.Boot
                 string managed = Entry.ManagedDir;
                 byte[] game = CleanGame(managed);
                 if (game == null)
+                {
+                    SteamUpdate.DropTrial(Entry.HomeDir);
                     return;
+                }
                 byte[] boot = File.ReadAllBytes(typeof(Entry).Assembly.Location);
                 Assembly.Load(Hook.Inject(game, boot, managed));
                 Entry.Log("Game loaded in memory, files on disk untouched");

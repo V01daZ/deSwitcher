@@ -52,10 +52,19 @@ namespace DeSwitcher.Boot
             if (lines.Length < 2 || !lines[0].StartsWith(Header, StringComparison.Ordinal))
                 return false;
             var offered = ParseVersion(lines[0].Substring(Header.Length));
-            if (offered == null || offered <= Installed(homeDir))
+            var installed = Installed(homeDir);
+            if (offered == null || offered < installed)
                 return false;
+            bool repair = offered == installed;
+            if (repair)
+            {
+                var mixed = MixedFiles.All(homeDir, installed);
+                if (mixed.Count == 0)
+                    return false;
+                log("Files of different versions found, repairing: " + string.Join(", ", mixed));
+            }
             string rejected = Path.Combine(homeDir, RejectedFile);
-            if (File.Exists(rejected) && ParseVersion(File.ReadAllText(rejected)) == offered)
+            if (!repair && File.Exists(rejected) && ParseVersion(File.ReadAllText(rejected)) == offered)
                 return false;
             if (!Signature.Verify(list, File.ReadAllText(sigFile), publicKeyXml))
             {
@@ -97,7 +106,7 @@ namespace DeSwitcher.Boot
             string previous = Path.Combine(homeDir, PreviousDir);
             if (Directory.Exists(previous))
                 Directory.Delete(previous, true);
-            foreach (string target in changed)
+            foreach (string target in repair ? new List<string>() : changed)
             {
                 if (!File.Exists(target))
                     continue;
@@ -105,7 +114,7 @@ namespace DeSwitcher.Boot
                 Directory.CreateDirectory(Path.GetDirectoryName(copy));
                 File.Copy(target, copy, true);
             }
-            if (File.Exists(Path.Combine(homeDir, VersionFile)))
+            if (!repair && File.Exists(Path.Combine(homeDir, VersionFile)))
             {
                 Directory.CreateDirectory(previous);
                 File.Copy(Path.Combine(homeDir, VersionFile), Path.Combine(previous, VersionFile), true);
@@ -137,7 +146,10 @@ namespace DeSwitcher.Boot
 
             File.WriteAllText(Path.Combine(homeDir, VersionFile), offered.ToString());
             File.WriteAllText(Path.Combine(homeDir, "updated.txt"), offered.ToString());
-            File.WriteAllText(Path.Combine(homeDir, TrialFile), "0");
+            if (repair)
+                DropTrial(homeDir);
+            else
+                File.WriteAllText(Path.Combine(homeDir, TrialFile), "0 " + offered);
             log("Updated to " + offered + " from Steam, files replaced: " + changed.Count);
             return true;
         }
@@ -147,15 +159,22 @@ namespace DeSwitcher.Boot
             string trial = Path.Combine(homeDir, TrialFile);
             if (!File.Exists(trial))
                 return false;
-            int.TryParse(File.ReadAllText(trial).Trim(), out int starts);
+            string[] mark = File.ReadAllText(trial).Trim().Split(' ');
+            int.TryParse(mark[0], out int starts);
+            var installed = Installed(homeDir);
+            if (mark.Length > 1 && ParseVersion(mark[1]) != installed)
+            {
+                File.Delete(trial);
+                return false;
+            }
             string previous = Path.Combine(homeDir, PreviousDir);
             if (starts < TrialStarts || !File.Exists(Path.Combine(previous, VersionFile)))
             {
-                File.WriteAllText(trial, (starts + 1).ToString());
+                File.WriteAllText(trial, (starts + 1) + " " + installed);
                 return false;
             }
 
-            string bad = Installed(homeDir).ToString();
+            string bad = installed.ToString();
             foreach (string file in Directory.GetFiles(previous, "*", SearchOption.AllDirectories))
             {
                 string target = Path.Combine(homeDir, file.Substring(previous.Length).TrimStart('\\', '/'));
@@ -167,6 +186,17 @@ namespace DeSwitcher.Boot
             File.Delete(Path.Combine(homeDir, "updated.txt"));
             log("Version " + bad + " did not reach the menu " + TrialStarts + " times, returned to " + Installed(homeDir));
             return true;
+        }
+
+        internal static void DropTrial(string homeDir)
+        {
+            try
+            {
+                File.Delete(Path.Combine(homeDir, TrialFile));
+            }
+            catch
+            {
+            }
         }
 
         private static void MoveAside(string target)

@@ -20,4 +20,7 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\switch.png" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Runtime\Winter.cs" Link="Winter.cs" />
+  </ItemGroup>
 </Project>

@@ -43,7 +43,40 @@ namespace DeSwitcher.Legacy
             if (versionStart != null)
                 harmony.Patch(versionStart, postfix: new HarmonyMethod(typeof(Entry), nameof(AfterVersionStart)));
 
+            TrackLoading(harmony, loader);
             Log.Info("Legacy mode active");
+        }
+
+        private static void TrackLoading(Harmony harmony, Type loader)
+        {
+            try
+            {
+                harmony.Patch(AccessTools.Method(loader, "InvokeModListChange"),
+                    postfix: new HarmonyMethod(typeof(Entry), nameof(AfterModListChange)));
+                ModReport.Total = Directory.Exists("Mods") ? Directory.GetFiles("Mods", "mod.json", SearchOption.AllDirectories).Length : 0;
+                ModReport.Busy = ModReport.Total > 0;
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Loading progress is off: " + e.Message);
+            }
+        }
+
+        private static void AfterModListChange()
+        {
+            if (!ModReport.Busy)
+                return;
+            ModReport.Busy = false;
+            var mods = ModReport.Snapshot();
+            Log.Info("Loaded " + mods.Count(m => m.Loaded) + " of " + mods.Count + " mods");
+        }
+
+        private static void Report(string folder, string name, ModStatus status, bool loaded, bool failed)
+        {
+            ModReport.Add(folder, name, status, loaded, failed);
+            System.Threading.Interlocked.Increment(ref ModReport.Done);
+            if (failed)
+                Log.Warn("Not loaded " + name);
         }
 
         private static bool CompilePrefix(object mod, ref object __result)
@@ -58,6 +91,7 @@ namespace DeSwitcher.Legacy
             object resultObj = null;
             object script = null;
             byte[] data = null;
+            var status = ModStatus.Clean;
 
             if (File.Exists(cacheDll))
             {
@@ -92,6 +126,7 @@ namespace DeSwitcher.Legacy
                 {
                     Log.Error("TryCompileMod failed: " + (e.InnerException ?? e));
                     __result = MakeTuple(MakeResult(false, "deSwitcher: compile failed", false), null);
+                    Report(folder, name, status, false, true);
                     return false;
                 }
                 if ((bool)Traverse.Create(resultObj).Field("Success").GetValue() && script != null)
@@ -126,8 +161,10 @@ namespace DeSwitcher.Legacy
                     }
                 }
                 var verdict = Verdict.Evaluate(hash, workshopId, name, findings, Guard.Lists, Guard.State);
+                status = verdict.Status;
                 if (!verdict.MayLoad)
                 {
+                    Report(folder, name, status, false, false);
                     DangerQueue.Add(folder, name, verdict);
                     Log.Warn("Blocked " + name + " (" + verdict.Status + ")");
                     __result = MakeTuple(MakeResult(false, "Blocked by deSwitcher (" + verdict.Status + ")", false), null);
@@ -135,6 +172,7 @@ namespace DeSwitcher.Legacy
                 }
             }
 
+            Report(folder, name, status, data != null, data == null);
             __result = MakeTuple(resultObj, script);
             return false;
         }

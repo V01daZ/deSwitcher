@@ -23,8 +23,15 @@ namespace DeSwitcher.Patcher
             UpdateLang();
             game = new GameContext(AppDomain.CurrentDomain.BaseDirectory);
             bool found = game.Locate();
-            if (found && game.Installed && game.PayloadOutdated())
-                DoPatchOp("--install");
+            try
+            {
+                if (found && game.Installed && game.PayloadOutdated())
+                    DoPatchOp("--install");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "deSwitcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
             if (found && game.Installed)
                 RunScan(false);
             else
@@ -173,14 +180,21 @@ namespace DeSwitcher.Patcher
                 return;
             string dir = Path.GetDirectoryName(dialog.FileName);
             if (game.Locate(dir))
+            {
                 ShowHome(true);
+                return;
+            }
+            MessageBox.Show(Loc.Current == Lang.Ru
+                ? "Это не папка People Playground. Выберите файл People Playground.exe из папки игры. Найти её можно в Steam: правый клик по игре, Управление, Просмотреть локальные файлы."
+                : "This is not the People Playground folder. Pick People Playground.exe in the game folder. To find it in Steam, right-click the game, Manage, Browse local files.",
+                "deSwitcher", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         private void ShowDashboard()
         {
             var dash = new DashboardView
             {
-                Mods = scans.Select(s => new ModRow { Name = s.Info.Name, Status = s.Verdict.Status }).ToList(),
+                Mods = scans.Select(s => new ModRow { Name = s.Info.Name, Status = s.Verdict.Status, Workshop = s.Info.WorkshopItem != null }).ToList(),
                 Quarantined = game.Game != null ? Quarantine.List(game.Game) : new List<QuarantinedMod>(),
                 GameVersion = game.Version,
                 LastCheck = DateTime.Now.ToString("HH:mm")

@@ -1,6 +1,7 @@
 <UserControl x:Class="DeSwitcher.Patcher.Views.HomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:DeSwitcher.Patcher.Views">
     <Grid ClipToBounds="True">
 
         <Canvas>
@@ -32,9 +33,12 @@
                     <Ellipse Width="9" Height="9" Fill="{StaticResource Red}" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusLine" Margin="10,0,0,0" FontSize="13.5" VerticalAlignment="Center"/>
                 </StackPanel>
-                <Button x:Name="EnableButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="OnEnable">
-                    <TextBlock x:Name="EnableText" Foreground="#1B1A18"/>
-                </Button>
+                <Grid HorizontalAlignment="Left">
+                    <Button x:Name="EnableButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="OnEnable">
+                        <TextBlock x:Name="EnableText" Foreground="#1B1A18"/>
+                    </Button>
+                    <v:SnowCap Seed="5" Margin="8,-10,8,0"/>
+                </Grid>
                 <Button x:Name="PickButton" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnPick">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource Icon}" Width="14" Height="14" VerticalAlignment="Center"
@@ -48,7 +52,8 @@
             </StackPanel>
         </Grid>
 
-        <Border VerticalAlignment="Bottom" Margin="20,0,20,18" CornerRadius="8" Padding="13,10"
+        <Grid VerticalAlignment="Bottom" Margin="20,0,20,18">
+        <Border CornerRadius="8" Padding="13,10"
                 Background="#39301F" BorderBrush="#5A4626" BorderThickness="1"
                 Cursor="Hand" MouseLeftButtonUp="OnBanner">
             <StackPanel Orientation="Horizontal">
@@ -57,5 +62,7 @@
                 <TextBlock x:Name="Banner" Margin="10,0,0,0" FontSize="11.5" Foreground="#ECE9E1" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </StackPanel>
         </Border>
+        <v:SnowCap Seed="9" Margin="8,-10,8,0"/>
+        </Grid>
     </Grid>
 </UserControl>

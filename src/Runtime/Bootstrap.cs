@@ -16,6 +16,7 @@ namespace DeSwitcher.Runtime
         public static bool GuardReady { get; private set; }
         public static string UnsupportedReason { get; private set; }
         public static bool Ru { get; private set; }
+        public static bool Mixed { get; private set; }
         public static readonly System.Collections.Generic.List<string> Broken = new System.Collections.Generic.List<string>();
 
         public static void MarkBroken(string feature, Exception e)
@@ -38,6 +39,32 @@ namespace DeSwitcher.Runtime
             }
             Log.Init(homeDir);
             Log.Info("deSwitcher runtime starting");
+
+            var mixed = DeSwitcher.Boot.MixedFiles.InGame(homeDir, typeof(Bootstrap).Assembly.GetName().Version);
+            if (mixed.Count > 0)
+            {
+                Mixed = true;
+                UnsupportedReason = "files of different versions are mixed: " + string.Join(", ", mixed);
+                Log.Error(UnsupportedReason + ". Close the game and the launcher, then install deSwitcher again");
+                if (game != null)
+                    ShowMixed(game);
+                return;
+            }
+            Launch(game, homeDir);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void ShowMixed(Assembly game)
+        {
+            GameTypes.Init(game);
+            var badge = new UnityEngine.GameObject("deSwitcher");
+            UnityEngine.Object.DontDestroyOnLoad(badge);
+            badge.AddComponent<Overlay>();
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void Launch(Assembly game, string homeDir)
+        {
             CrashGuard.Init();
 
             try
@@ -152,9 +179,18 @@ namespace DeSwitcher.Runtime
         private static void AfterMenuAwake(object __instance)
         {
             MenuSwitch.Attach(__instance);
+            ConfirmUpdate();
+        }
+
+        internal static void ConfirmUpdate()
+        {
             try
             {
-                File.Delete(Path.Combine(HomeDir, "trial.txt"));
+                string trial = Path.Combine(HomeDir, "trial.txt");
+                if (!File.Exists(trial))
+                    return;
+                File.Delete(trial);
+                Log.Info("Menu reached, update " + Version + " confirmed");
             }
             catch (Exception e)
             {

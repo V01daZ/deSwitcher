@@ -22,7 +22,6 @@ namespace DeSwitcher.Modes
         public string[] Scripts;
         public string Folder;
         public bool Active;
-        public bool FromWorkshop;
         public string WorkshopItem;
         public string ThumbnailPath;
 
@@ -60,7 +59,6 @@ namespace DeSwitcher.Modes
                 AssemblyName = (string)j["AssemblyName"],
                 Scripts = scripts,
                 Active = (bool?)j["Active"] ?? true,
-                FromWorkshop = (bool?)j["FromWorkshop"] ?? false,
                 ThumbnailPath = (string)j["ThumbnailPath"] ?? "thumb.png",
             };
         }

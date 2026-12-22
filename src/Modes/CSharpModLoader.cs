@@ -75,9 +75,6 @@ namespace DeSwitcher.Modes
             if (all.Any(m => string.Equals(m.Info.Folder, info.Folder, StringComparison.OrdinalIgnoreCase)))
                 return null;
 
-            if (info.FromWorkshop)
-                return null;
-
             if (CrashGuard.ShouldSkip(info.Name))
             {
                 var skipped = new Mod(info, this, source, new FileInfo(Path.Combine(info.Folder, "mod.json")));
@@ -111,7 +108,7 @@ namespace DeSwitcher.Modes
             }
 
             var result = ModPipeline.Process(info.Folder, sources, info.AssemblyName ?? info.Name,
-                info.WorkshopItem ?? info.Identifier, info.Name, info.FromWorkshop, references, rewrites);
+                info.WorkshopItem ?? info.Identifier, info.Name, references, rewrites);
 
             var mod = new Mod(info, this, source, new FileInfo(Path.Combine(info.Folder, "mod.json")));
             if (result.Verdict != null && !result.Verdict.MayLoad)

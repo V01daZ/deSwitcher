@@ -13,7 +13,7 @@ namespace DeSwitcher.Patcher
             get
             {
                 var v = typeof(App).Assembly.GetName().Version;
-                return "deSwitcher " + v.Major + "." + v.Minor;
+                return "deSwitcher " + v.ToString(3);
             }
         }
 
@@ -23,7 +23,32 @@ namespace DeSwitcher.Patcher
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool SetDllDirectory(string path);
 
+        private static bool Incomplete()
+        {
+            string dir = AppDomain.CurrentDomain.BaseDirectory;
+            foreach (string name in new[] { "deSwitcher.Core.dll", "deSwitcher.Patcher.Logic.dll", "Mono.Cecil.dll", "Newtonsoft.Json.dll", "deSwitcher.Boot.dll", Path.Combine("Doorstop", "version.dll") })
+                if (!File.Exists(Path.Combine(dir, name)))
+                    return true;
+            return false;
+        }
+
         private void OnStartup(object sender, StartupEventArgs e)
+        {
+            if (Incomplete())
+            {
+                bool ru = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
+                MessageBox.Show(ru
+                    ? "Рядом с deSwitcher.exe не хватает файлов. Распакуйте архив целиком в отдельную папку и запустите deSwitcher.exe оттуда. Если файлы удалил антивирус, распакуйте архив заново."
+                    : "Some files next to deSwitcher.exe are missing. Extract the whole archive into its own folder and run deSwitcher.exe from there. If your antivirus removed files, extract the archive again.",
+                    "deSwitcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Shutdown(3);
+                return;
+            }
+            Begin(e);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void Begin(StartupEventArgs e)
         {
             try
             {

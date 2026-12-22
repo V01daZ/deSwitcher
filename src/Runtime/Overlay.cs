@@ -47,13 +47,23 @@ namespace DeSwitcher.Runtime
         {
             InMenu = scene.name == "Menu";
             useGUILayout = InMenu;
+            enabled = InMenu;
+            WindowOpen &= InMenu;
         }
+
+        private bool CrashShown => !crashSeen && !ModReport.Busy && CrashGuard.SkippedNow.Count > 0;
+
+        internal static bool WindowOpen { get; private set; }
 
         private void Update()
         {
-            if (welcomeChecked || ModReport.Busy || !InMenu || Time.realtimeSinceStartup < 3f)
+            if (listOpen && Input.GetKeyDown(KeyCode.Escape))
+                listOpen = false;
+            WindowOpen = InMenu && (CrashShown || welcome || listOpen);
+            if (welcomeChecked || Bootstrap.Mixed || ModReport.Busy || !InMenu || Time.realtimeSinceStartup < 3f)
                 return;
             welcomeChecked = true;
+            Bootstrap.ConfirmUpdate();
             migrated = File.Exists(MigratedFile);
             welcome = migrated || !File.Exists(WelcomeFile);
         }
@@ -67,7 +77,7 @@ namespace DeSwitcher.Runtime
             DrawBadge();
             if (DangerWindow.Showing)
                 return;
-            if (!crashSeen && !ModReport.Busy && CrashGuard.SkippedNow.Count > 0)
+            if (CrashShown)
                 DrawCrash();
             else if (welcome)
                 DrawWelcome();
@@ -80,7 +90,9 @@ namespace DeSwitcher.Runtime
             var mods = ModReport.Snapshot();
             string text;
             bool broken = Bootstrap.UnsupportedReason != null || Bootstrap.Broken.Count > 0;
-            if (broken)
+            if (Bootstrap.Mixed)
+                text = "deSwitcher " + Bootstrap.Version + "  ·  " + (ru ? "файлы перемешаны, установите deSwitcher заново" : "files are mixed, install deSwitcher again");
+            else if (broken)
                 text = "deSwitcher " + Bootstrap.Version + "  ·  " + (ru ? "нужно обновить deSwitcher" : "deSwitcher needs an update");
             else if (ModReport.Busy)
                 text = "deSwitcher  ·  " + (ru ? "загрузка модов " : "loading mods ") + ModReport.Done + " / " + ModReport.Total;
@@ -94,6 +106,7 @@ namespace DeSwitcher.Runtime
             if (GUI.Button(rect, text, Ui.Pill) && !ModReport.Busy)
                 listOpen = !listOpen;
             Ui.Icon(new Rect(rect.x + 10, rect.y + rect.height / 2f - 4.5f, 16, 9), Bootstrap.GuardReady && !broken ? Ui.Amber : Ui.Danger);
+            WinterUi.Cap(rect, 8f);
             if (ModReport.Busy && ModReport.Total > 0)
             {
                 float w = rect.width - 24;
@@ -136,6 +149,8 @@ namespace DeSwitcher.Runtime
             Ui.Overlay();
             var box = Center(440, migrated ? 230 : 200);
             GUI.Box(box, GUIContent.none, Ui.Panel);
+            WinterUi.Fall(box);
+            WinterUi.Cap(box, 12f);
             GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
             Ui.Header(ru ? "deswitcher включён" : "deswitcher is on", Ui.Title);
             GUILayout.Space(8);
@@ -201,6 +216,8 @@ namespace DeSwitcher.Runtime
             Ui.Overlay();
             var box = Center(500, Mathf.Min(Ui.H - 80, 200 + Mathf.Max(1, mods.Count) * 33));
             GUI.Box(box, GUIContent.none, Ui.Panel);
+            WinterUi.Fall(box);
+            WinterUi.Cap(box, 12f);
             GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
             GUILayout.BeginHorizontal();
             Ui.Header(ru ? "моды" : "mods", Ui.Title);
@@ -267,7 +284,9 @@ namespace DeSwitcher.Runtime
                 }
             }
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(ru ? "Закрыть" : "Close", Ui.Primary, GUILayout.Width(120), GUILayout.Height(36)))
+            bool close = GUILayout.Button(ru ? "Закрыть" : "Close", Ui.Primary, GUILayout.Width(120), GUILayout.Height(36));
+            WinterUi.Cap(GUILayoutUtility.GetLastRect(), 7f);
+            if (close)
                 listOpen = false;
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
@@ -277,6 +296,12 @@ namespace DeSwitcher.Runtime
         {
             if (m.Crashed)
                 return (ru ? "отключён" : "turned off", Ui.Danger);
+            if (m.Problem == "Archive")
+                return (ru ? "не распакован" : "not unpacked", Ui.Amber);
+            if (m.Problem == "BrokenJson")
+                return (ru ? "сломан mod.json" : "broken mod.json", Ui.Amber);
+            if (m.Problem == "NoJson")
+                return (ru ? "нет mod.json" : "no mod.json", Ui.Amber);
             if (m.Failed)
                 return (ru ? "ошибка" : "error", Ui.Muted);
             if (m.Status == ModStatus.Tampered)

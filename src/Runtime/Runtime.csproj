@@ -26,4 +26,7 @@
     <Reference Include="Unity.TextMeshPro"><HintPath>$(GameRefs)\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>$(GameRefs)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Boot\MixedFiles.cs" Link="MixedFiles.cs" />
+  </ItemGroup>
 </Project>

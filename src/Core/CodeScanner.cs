@@ -53,9 +53,11 @@ namespace DeSwitcher.Core
                 foreach (var native in module.ModuleReferences)
                     findings.Add(new Finding("pinvoke", Severity.Dangerous, native.Name));
 
+                var seen = new ModuleTraits();
                 foreach (var type in module.GetTypes())
                 foreach (var method in type.Methods)
-                    ScanMethod(method, findings);
+                    ScanMethod(method, findings, seen);
+                seen.Report(findings);
 
                 ScanNames(module, findings);
             }
@@ -69,7 +71,55 @@ namespace DeSwitcher.Core
                 .ToList();
         }
 
-        private static void ScanMethod(MethodDefinition method, List<Finding> findings)
+        private sealed class ModuleTraits
+        {
+            public readonly Dictionary<string, MemberRule[]> Rules = new Dictionary<string, MemberRule[]>(StringComparer.Ordinal);
+            public string FileUse, FileWrite, AbsolutePath, Climb, RiskyToken, RiskyName, LinkName, FileByName, LaunchTarget, WebUrl, Lookup, Invoke;
+
+            public void Report(List<Finding> findings)
+            {
+                if (FileUse != null && AbsolutePath != null && !findings.Any(f => f.RuleId == "fs-outside"))
+                    findings.Add(new Finding("fs-outside", Severity.Dangerous, AbsolutePath));
+                if (FileWrite != null && Climb != null)
+                    findings.Add(new Finding("fs-outside", Severity.Dangerous, Climb));
+                if (FileByName != null)
+                    findings.Add(new Finding("reflection-dangerous", AbsolutePath != null || Climb != null || LaunchTarget != null ? Severity.Dangerous : Severity.Suspicious, FileByName));
+                if (Lookup != null && Invoke != null && LinkName != null)
+                    findings.Add(new Finding("net", LaunchTarget != null || WebUrl == null ? Severity.Dangerous : Severity.Suspicious, LinkName));
+                if (Lookup != null && RiskyToken != null)
+                    findings.Add(new Finding("reflection-dangerous", Severity.Dangerous, RiskyToken));
+                if (Lookup != null && Invoke != null && RiskyName != null)
+                    findings.Add(new Finding("reflection-dangerous", Severity.Dangerous, RiskyName));
+            }
+        }
+
+        private static MemberRule[] RulesFor(ModuleTraits seen, string typeName, string member, bool ownType)
+        {
+            string key = (ownType ? "own " : "") + typeName + "::" + member;
+            if (!seen.Rules.TryGetValue(key, out var rules))
+            {
+                IEnumerable<MemberRule> all = ownType ? ScanRules.Members : ScanRules.Members.Concat(ScanRules.GameMembers);
+                seen.Rules[key] = rules = all.Where(r => (member != null || r.Members.Length == 0) && r.Matches(typeName, member)).ToArray();
+            }
+            return rules;
+        }
+
+        private static void ScanTypeArguments(object operand, string where, List<Finding> findings, ModuleTraits seen)
+        {
+            var arguments = new List<TypeReference>();
+            if (operand is GenericInstanceMethod gm)
+                arguments.AddRange(gm.GenericArguments);
+            if ((operand as TypeReference ?? (operand as MemberReference)?.DeclaringType) is GenericInstanceType gt)
+                arguments.AddRange(gt.GenericArguments);
+            foreach (var argument in arguments)
+            {
+                string name = argument.GetElementType().FullName;
+                foreach (var rule in RulesFor(seen, name, null, argument is TypeDefinition))
+                    findings.Add(new Finding(rule.RuleId, rule.Severity, name + " @ " + where));
+            }
+        }
+
+        private static void ScanMethod(MethodDefinition method, List<Finding> findings, ModuleTraits seen)
         {
             string where = method.DeclaringType.FullName + "." + method.Name;
 
@@ -99,6 +149,20 @@ namespace DeSwitcher.Core
                         hasAbsolutePath = true;
                     if (ScanRules.IsSensitiveWriteTarget(literal))
                         sensitiveWriteTarget = true;
+                    if (ScanRules.IsAbsolutePathLiteral(literal))
+                        seen.AbsolutePath = where;
+                    if (ScanRules.ClimbsOutOfGame(literal))
+                        seen.Climb = literal + " @ " + where;
+                    if (ScanRules.HiddenCallNames.Contains(literal))
+                        findings.Add(new Finding("reflection-dangerous", Severity.Dangerous, literal + " @ " + where));
+                    if (ScanRules.RiskyMethodNames.Contains(literal))
+                        seen.RiskyName = literal + " @ " + where;
+                    if (ScanRules.LinkMethodNames.Contains(literal))
+                        seen.LinkName = literal + " @ " + where;
+                    if (ScanRules.LooksLikeLaunchTarget(literal))
+                        seen.LaunchTarget = where;
+                    if (ScanRules.IsWebUrl(literal))
+                        seen.WebUrl = where;
                     continue;
                 }
 
@@ -119,24 +183,37 @@ namespace DeSwitcher.Core
                 }
 
                 string key = member == null ? typeName : typeName + "::" + member;
+                bool ownType = (ins.Operand as TypeReference ?? ((MemberReference)ins.Operand).DeclaringType) is TypeDefinition;
 
-                foreach (var rule in ScanRules.Members)
-                    if ((member != null || rule.Members.Length == 0) && rule.Matches(typeName, member))
-                        findings.Add(new Finding(rule.RuleId, rule.Severity, key + " @ " + where));
+                foreach (var rule in RulesFor(seen, typeName, member, ownType))
+                    findings.Add(new Finding(rule.RuleId, rule.Severity, key + " @ " + where));
+                ScanTypeArguments(ins.Operand, where, findings, seen);
+
+                if (member == null && ins.OpCode == OpCodes.Ldtoken && !ownType && ScanRules.RiskyTypeTokens.Contains(typeName))
+                    seen.RiskyToken = "typeof " + typeName + " @ " + where;
+                if (ScanRules.MethodLookups.Contains(key))
+                    seen.Lookup = where;
 
                 if (ScanRules.FileApiTypes.Contains(typeName))
                 {
                     usesFiles = true;
+                    seen.FileUse = where;
                     if (member != null && ScanRules.FileWriteMembers.Contains(member))
+                    {
                         hasWrite = true;
+                        seen.FileWrite = where;
+                    }
                 }
                 if (ScanRules.SystemLocationSources.Contains(key))
                     usesSystemLocation = true;
                 if (ScanRules.TypeEnumMethods.Contains(key))
                     usesTypeEnum = true;
                 if (ScanRules.ReflectInvokeMethods.Contains(key))
+                {
                     usesReflectInvoke = true;
-                if (key == "UnityEngine.Application::OpenURL")
+                    seen.Invoke = where;
+                }
+                if (!ownType && ScanRules.OpenUrlMethods.Contains(key))
                     usesOpenUrl = true;
                 if (member != null && ScanRules.TypeByNameMethods.Contains(key))
                     byName.Add(ins);
@@ -160,10 +237,45 @@ namespace DeSwitcher.Core
             {
                 string named = literals.FirstOrDefault(ScanRules.NamesDangerousType);
                 if (named != null)
-                    findings.Add(new Finding("reflection-dangerous", Severity.Dangerous, named + " @ " + where));
-                else if (byName.Any(i => !HasLiteralArgument(i)))
+                    findings.Add(new Finding("reflection-dangerous",
+                        named == ScanRules.LoaderType && NeverUsed(method.DeclaringType) ? Severity.Suspicious : Severity.Dangerous, named + " @ " + where));
+                else if (literals.Any(l => ScanRules.FileApiTypes.Any(t => l == t || l.StartsWith(t + ",", StringComparison.Ordinal))))
+                    seen.FileByName = "file access by name @ " + where;
+                if (named == null && byName.Any(i => !HasLiteralArgument(i)))
                     findings.Add(new Finding("reflection-dangerous", Severity.Dangerous, "computed type name @ " + where));
             }
+        }
+
+        private static bool NeverUsed(TypeDefinition type)
+        {
+            if (type.IsNested || !type.IsAbstract || !type.IsSealed || type.Methods.Any(m => m.Name == "Main" || m.Name == "OnLoad" || m.Name == "OnUnload"))
+                return false;
+            foreach (var other in type.Module.GetTypes())
+            {
+                bool self = Outer(other) == type;
+                foreach (var ins in other.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions))
+                {
+                    if (ins.Operand is string text && text.IndexOf(type.Name, StringComparison.Ordinal) >= 0)
+                        return false;
+                    if (!(ins.Operand is MemberReference used))
+                        continue;
+                    var owner = used as TypeReference ?? used.DeclaringType;
+                    if (owner == null)
+                        continue;
+                    if (!self && owner.GetElementType() is TypeDefinition target && Outer(target) == type)
+                        return false;
+                    if (ScanRules.TypeEnumMethods.Contains(owner.GetElementType().FullName + "::" + used.Name))
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        private static TypeDefinition Outer(TypeDefinition type)
+        {
+            while (type.DeclaringType != null)
+                type = type.DeclaringType;
+            return type;
         }
 
         private static string Where(string detail)
@@ -174,6 +286,13 @@ namespace DeSwitcher.Core
 
         private static bool HasLiteralArgument(Instruction call)
         {
+            if (call.Operand is MethodReference called && called.Name == "GetType")
+            {
+                var last = call.Previous;
+                while (last != null && (last.OpCode.Code >= Code.Ldc_I4_M1 && last.OpCode.Code <= Code.Ldc_I4))
+                    last = last.Previous;
+                return last != null && last.OpCode == OpCodes.Ldstr;
+            }
             var prev = call.Previous;
             for (int i = 0; i < 3 && prev != null; i++, prev = prev.Previous)
             {

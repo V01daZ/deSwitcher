@@ -10,7 +10,8 @@ namespace DeSwitcher.Patcher.Logic
         public string Folder;
         public string Name;
         public string WorkshopId;
-        public bool FromWorkshop;
+        public string Author;
+        public string WorkshopItem;
         public string EntryPoint;
         public string AssemblyName;
         public string[] Scripts;
@@ -37,7 +38,7 @@ namespace DeSwitcher.Patcher.Logic
                     Folder = modFolder,
                     Name = (string)j["Name"],
                     WorkshopId = (string)j["UGCIdentity"],
-                    FromWorkshop = (bool?)j["FromWorkshop"] ?? false,
+                    Author = (string)j["Author"] ?? "",
                     EntryPoint = (string)j["EntryPoint"] ?? "Mod.Mod",
                     AssemblyName = (string)j["AssemblyName"],
                     Scripts = (j["Scripts"] as JArray)?.Select(s => (string)s).ToArray() ?? new string[0],
@@ -48,6 +49,24 @@ namespace DeSwitcher.Patcher.Logic
                 return null;
             }
         }
+
+        public static List<ModInfo> Workshop(string game, IEnumerable<ModInfo> local)
+        {
+            var known = new HashSet<string>(local.Select(Title), System.StringComparer.OrdinalIgnoreCase);
+            var result = new List<ModInfo>();
+            foreach (var item in DeSwitcher.Core.WorkshopFolders.Installed(game))
+            {
+                var info = Read(item.Value.FullName);
+                if (info == null || info.Scripts.Length == 0 || known.Contains(Title(info)))
+                    continue;
+                info.WorkshopId = item.Key;
+                info.WorkshopItem = item.Key;
+                result.Add(info);
+            }
+            return result;
+        }
+
+        private static string Title(ModInfo info) => (info.Name ?? new DirectoryInfo(info.Folder).Name).Trim() + "\n" + info.Author.Trim();
 
         public static List<ModInfo> All(string modsDir)
         {

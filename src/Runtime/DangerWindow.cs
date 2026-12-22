@@ -53,6 +53,7 @@ namespace DeSwitcher.Runtime
             }
 
             useGUILayout = current != null;
+            Shield.Set(current != null || Overlay.WindowOpen);
 
             if (Time.unscaledTime >= nextMenuCheck)
             {

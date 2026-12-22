@@ -4,9 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace DeSwitcher.Modes
+namespace DeSwitcher.Core
 {
-    internal static class WorkshopFolders
+    public static class WorkshopFolders
     {
         public const string AppId = "1118200";
 

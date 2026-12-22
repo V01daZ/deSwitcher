@@ -35,9 +35,10 @@ namespace DeSwitcher.Patcher.Logic
 
         public bool Locate(string dir = null)
         {
-            Game = dir ?? InGameDir ?? GameLocator.Find();
-            if (Game == null || !GameLocator.IsGame(Game))
+            string found = dir ?? InGameDir ?? (GameLocator.IsGame(payloadDir) ? payloadDir : GameLocator.Find());
+            if (found == null || !GameLocator.IsGame(found))
                 return false;
+            Game = found;
             Version = GameLocator.Version(Game);
             RefreshInstalled();
             return true;
@@ -59,7 +60,15 @@ namespace DeSwitcher.Patcher.Logic
         public List<ModScan> ScanMods(Action<int, int> onProgress = null)
         {
             using (var scanner = new ScanService(CompilerExe, References(), ScanCacheDir))
-                return scanner.ScanAll(Paths.Mods(Game), Lists, State, new[] { ShimDll }, onProgress);
+                return scanner.ScanAll(Mods(), Lists, State, new[] { ShimDll }, onProgress);
+        }
+
+        private List<ModInfo> Mods()
+        {
+            var mods = ModMeta.All(Paths.Mods(Game));
+            if (GameShape.Detect(Hook.OriginalGameDll(GameLocator.ManagedDir(Game))) == Shape.Registry)
+                mods.AddRange(ModMeta.Workshop(Game, mods));
+            return mods;
         }
 
         private string ScanCacheDir =>
@@ -129,6 +138,8 @@ namespace DeSwitcher.Patcher.Logic
             if (!RunsFromGame)
                 Payload.LayDown(payloadDir, Game);
             Loc.Save(Paths.Home(Game));
+            foreach (string mark in new[] { "trial.txt", "rejected.txt" })
+                File.Delete(Path.Combine(Paths.Home(Game), mark));
             if (Hook.IsApplied(GameLocator.ManagedDir(Game)))
                 File.WriteAllText(Path.Combine(Paths.Home(Game), "migrated.txt"), "");
             Hook.Remove(GameLocator.ManagedDir(Game));
@@ -149,10 +160,23 @@ namespace DeSwitcher.Patcher.Logic
             Installed = false;
         }
 
-        public bool PayloadOutdated() =>
-            (!RunsFromGame && Differs(payloadDir, Paths.Home(Game)))
-            || Differs(Path.Combine(payloadDir, "Doorstop", "version.dll"), Paths.Proxy(Game))
-            || Hook.IsApplied(GameLocator.ManagedDir(Game));
+        public bool PayloadOlder()
+        {
+            var installed = VersionIn(Paths.Home(Game));
+            var offered = VersionIn(payloadDir);
+            return !RunsFromGame && installed != null && offered != null && offered < installed;
+        }
+
+        private static Version VersionIn(string dir)
+        {
+            string file = Path.Combine(dir, "version.txt");
+            return File.Exists(file) && System.Version.TryParse(File.ReadAllText(file).Trim(), out var v) ? v : null;
+        }
+
+        public bool PayloadOutdated() => !PayloadOlder() && (
+            (!RunsFromGame && Payload.Differs(payloadDir, Game))
+            || Payload.Differ(Path.Combine(payloadDir, "Doorstop", "version.dll"), Paths.Proxy(Game))
+            || Hook.IsApplied(GameLocator.ManagedDir(Game)));
 
         public static bool GameRunning()
         {
@@ -160,22 +184,6 @@ namespace DeSwitcher.Patcher.Logic
             foreach (var p in running)
                 p.Dispose();
             return running.Length > 0;
-        }
-
-        private static bool Differs(string src, string dst)
-        {
-            if (File.Exists(src))
-            {
-                if (!File.Exists(dst))
-                    return true;
-                var a = new FileInfo(src);
-                var b = new FileInfo(dst);
-                return a.Length != b.Length || !File.ReadAllBytes(src).SequenceEqual(File.ReadAllBytes(dst));
-            }
-            if (!Directory.Exists(src))
-                return false;
-            return Directory.GetFiles(src).Any(f => Differs(f, Path.Combine(dst, Path.GetFileName(f))))
-                || Directory.GetDirectories(src).Any(d => Differs(d, Path.Combine(dst, Path.GetFileName(d))));
         }
 
         public void SaveState() => State.Save(Paths.State(Game));

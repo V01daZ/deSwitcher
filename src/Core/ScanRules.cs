@@ -63,7 +63,14 @@ namespace DeSwitcher.Core
 
             new MemberRule("System.Runtime.InteropServices.Marshal", "pinvoke", Severity.Dangerous, "GetDelegateForFunctionPointer", "GetFunctionPointerForDelegate"),
             new MemberRule("System.Runtime.InteropServices.NativeLibrary", "pinvoke", Severity.Dangerous),
-            new MemberRule("System.Runtime.InteropServices.Marshal", "unsafe", Severity.Suspicious, "Copy", "AllocHGlobal", "ReadIntPtr", "WriteIntPtr", "ReadByte", "WriteByte", "PtrToStructure", "StructureToPtr"),
+            new MemberRule("System.Runtime.InteropServices.Marshal", "unsafe", Severity.Suspicious, "Copy", "AllocHGlobal", "ReadIntPtr", "WriteIntPtr", "ReadByte", "WriteByte", "PtrToStructure", "StructureToPtr", "WriteInt16", "WriteInt32", "WriteInt64"),
+            new MemberRule("System.RuntimeMethodHandle", "pinvoke", Severity.Dangerous, "GetFunctionPointer"),
+
+            new MemberRule("System.IO.Pipes.", "net", Severity.Dangerous),
+            new MemberRule("NativeWebSocket.", "net", Severity.Dangerous),
+            new MemberRule("System.IO.MemoryMappedFiles.", "fs-outside", Severity.Dangerous),
+            new MemberRule("Newtonsoft.Json.JsonSerializerSettings", "serialization", Severity.Dangerous, "set_TypeNameHandling"),
+            new MemberRule("Newtonsoft.Json.JsonSerializer", "serialization", Severity.Dangerous, "set_TypeNameHandling"),
 
             new MemberRule("DeSwitcher.", "tamper", Severity.Dangerous),
             new MemberRule("HarmonyLib.", "tamper", Severity.Dangerous),
@@ -71,6 +78,60 @@ namespace DeSwitcher.Core
             new MemberRule("MonoMod.", "tamper", Severity.Dangerous),
             new MemberRule("Mono.Cecil.", "tamper", Severity.Dangerous),
         };
+
+        public static readonly MemberRule[] GameMembers =
+        {
+            new MemberRule("Utils", "net", Severity.Dangerous, "HttpGet", "HttpPost", "HttpDownload"),
+            new MemberRule("URLOpenBehaviour", "process", Severity.Dangerous, "OpenLocal"),
+            new MemberRule("ModCompilerSockets", "process", Severity.Dangerous),
+            new MemberRule("NonSteamStatManager", "fs-write", Severity.Dangerous, "SaveToFile", "LoadFromFile"),
+            new MemberRule("Steamworks.SteamUGC", "net", Severity.Dangerous),
+            new MemberRule("Steamworks.Ugc.", "net", Severity.Dangerous),
+            new MemberRule("Steamworks.SteamNetworking", "net", Severity.Dangerous),
+            new MemberRule("Steamworks.SteamNetworkingSockets", "net", Severity.Dangerous),
+            new MemberRule("Steamworks.SteamRemoteStorage", "net", Severity.Dangerous),
+        };
+
+        public static readonly HashSet<string> OpenUrlMethods = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "UnityEngine.Application::OpenURL", "Utils::OpenURL", "URLOpenBehaviour::OpenURL", "Steamworks.SteamFriends::OpenWebOverlay"
+        };
+
+        public static readonly HashSet<string> MethodLookups = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "System.Type::GetMethod", "System.Type::GetMethods", "System.Type::GetMember", "System.Type::GetMembers", "System.Type::InvokeMember",
+            "System.Type::GetConstructor", "System.Type::GetConstructors",
+            "System.Reflection.RuntimeReflectionExtensions::GetRuntimeMethod", "System.Reflection.RuntimeReflectionExtensions::GetRuntimeMethods",
+            "System.Reflection.TypeInfo::GetDeclaredMethod", "System.Reflection.TypeInfo::GetDeclaredMethods", "System.Reflection.TypeInfo::get_DeclaredMethods"
+        };
+
+        public static readonly HashSet<string> RiskyTypeTokens = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "System.Reflection.Assembly", "System.AppDomain", "System.Environment", "System.Activator",
+            "System.Runtime.InteropServices.Marshal", "URLOpenBehaviour", "ModCompilerSockets"
+        };
+
+        public static readonly HashSet<string> LinkMethodNames = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "OpenURL", "OpenWebOverlay"
+        };
+
+        public static readonly HashSet<string> HiddenCallNames = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "OpenLocal", "HttpDownload", "HttpPost", "HttpGet"
+        };
+
+        public static readonly HashSet<string> RiskyMethodNames = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "LoadFrom", "LoadFile", "UnsafeLoadFrom", "GetFolderPath", "GetEnvironmentVariable", "ExpandEnvironmentVariables",
+            "DownloadFile", "DownloadData", "DownloadString"
+        };
+
+        public static bool ClimbsOutOfGame(string literal)
+        {
+            string l = literal.Replace('\\', '/');
+            return l.StartsWith("../", StringComparison.Ordinal) || l.Contains("/../../..");
+        }
 
         public static readonly string[] FileApiTypes =
         {
@@ -123,11 +184,14 @@ namespace DeSwitcher.Core
             "System.Type::InvokeMember", "System.Reflection.Module::GetType"
         };
 
+        public const string LoaderType = "System.Reflection.Assembly";
+
         public static readonly string[] DangerousTypeNames =
         {
             "System.Diagnostics.Process", "System.Net.", "System.Net,", "Microsoft.Win32.Registry", "System.Reflection.Emit",
             "System.Runtime.InteropServices.Marshal", "System.Runtime.Serialization.Formatters", "System.CodeDom",
             "UnityEngine.Networking", "UnityEngine.WWW", "System.AppDomain", "System.Environment",
+            LoaderType, "System.Activator", "URLOpenBehaviour", "ModCompilerSockets", "NativeWebSocket", "Steamworks",
             "DeSwitcher", "HarmonyLib", "0Harmony", "MonoMod", "Mono.Cecil"
         };
 

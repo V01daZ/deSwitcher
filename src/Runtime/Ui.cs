@@ -158,6 +158,7 @@ namespace DeSwitcher.Runtime
             GUI.color = c;
             GUI.DrawTexture(r, Switch);
             GUI.color = old;
+            WinterUi.IconSnow(r);
         }
 
         public static void Header(string text, GUIStyle style)

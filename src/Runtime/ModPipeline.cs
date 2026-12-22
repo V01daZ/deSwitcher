@@ -17,15 +17,9 @@ namespace DeSwitcher.Runtime
 
     public static class ModPipeline
     {
-        public static PipelineResult Process(string modFolder, string[] sources, string assemblyName, string workshopId, string modName, bool fromWorkshop, string[] references, Dictionary<string, string> rewrites)
+        public static PipelineResult Process(string modFolder, string[] sources, string assemblyName, string workshopId, string modName, string[] references, Dictionary<string, string> rewrites)
         {
             var result = new PipelineResult();
-
-            if (fromWorkshop)
-            {
-                result.Error = "Workshop mods stay disabled";
-                return result;
-            }
 
             string hash = SafeHash(modFolder);
             string output = Path.Combine(Bootstrap.CacheDir, hash + ".dll");

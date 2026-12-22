@@ -7,7 +7,8 @@ namespace DeSwitcher.Runtime
 {
     public static class ModInvoker
     {
-        private static readonly Traverse ModApi = Traverse.Create(GameTypes.Find("ModAPI"));
+        private static readonly FieldInfo Metadata = AccessTools.Field(GameTypes.Find("ModAPI"), "metadata");
+        private static readonly FieldInfo MetadataValid = AccessTools.Field(GameTypes.Find("ModAPI"), "metaDataIsValid");
 
         public static bool Invoke(Assembly assembly, object metaData, string entryPoint, string methodName)
         {
@@ -29,22 +30,22 @@ namespace DeSwitcher.Runtime
             return true;
         }
 
-        public static bool InsideMod => ModApi.Field("metaDataIsValid").GetValue() is bool valid && valid;
+        public static bool InsideMod => MetadataValid?.GetValue(null) is bool valid && valid;
 
         public static void WithMetadata(object metaData, Action action)
         {
-            object previous = ModApi.Field("metadata").GetValue();
-            bool wasValid = ModApi.Field("metaDataIsValid").GetValue() is bool b && b;
-            ModApi.Field("metadata").SetValue(metaData);
-            ModApi.Field("metaDataIsValid").SetValue(true);
+            object previous = Metadata?.GetValue(null);
+            bool wasValid = InsideMod;
+            Metadata?.SetValue(null, metaData);
+            MetadataValid?.SetValue(null, true);
             try
             {
                 action();
             }
             finally
             {
-                ModApi.Field("metadata").SetValue(previous);
-                ModApi.Field("metaDataIsValid").SetValue(wasValid);
+                Metadata?.SetValue(null, previous);
+                MetadataValid?.SetValue(null, wasValid);
             }
         }
     }

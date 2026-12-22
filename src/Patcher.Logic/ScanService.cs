@@ -32,14 +32,21 @@ namespace DeSwitcher.Patcher.Logic
             Directory.CreateDirectory(cacheDir);
         }
 
-        public List<ModScan> ScanAll(string modsDir, GuardLists lists, GuardState state, string[] extraReferences = null, Action<int, int> onProgress = null)
+        public List<ModScan> ScanAll(List<ModInfo> mods, GuardLists lists, GuardState state, string[] extraReferences = null, Action<int, int> onProgress = null)
         {
-            var mods = ModMeta.All(modsDir);
             var result = new List<ModScan>();
             onProgress?.Invoke(0, mods.Count);
             foreach (var mod in mods)
             {
-                result.Add(Scan(mod, lists, state, extraReferences));
+                try
+                {
+                    result.Add(Scan(mod, lists, state, extraReferences));
+                }
+                catch
+                {
+                    var unread = new List<Finding> { new Finding("unreadable", Severity.Suspicious, mod.Name) };
+                    result.Add(new ModScan { Info = mod, Verdict = Verdict.Evaluate(null, mod.WorkshopId, mod.Name, unread, lists, state) });
+                }
                 onProgress?.Invoke(result.Count, mods.Count);
             }
             return result;
@@ -50,7 +57,7 @@ namespace DeSwitcher.Patcher.Logic
             string hash = ModHash.Compute(mod.Folder);
             var findings = new List<Finding>();
 
-            if (!mod.FromWorkshop && mod.Scripts.Length > 0)
+            if (mod.Scripts.Length > 0)
             {
                 string output = Path.Combine(cacheDir, hash + ".dll");
                 byte[] assembly = Build(mod, output, extraReferences);
@@ -64,7 +71,7 @@ namespace DeSwitcher.Patcher.Logic
                     findings.Add(new Finding("compile-failed", Severity.Suspicious, mod.Name));
                 }
             }
-            if (!mod.FromWorkshop && !lists.Catalog.Mods.ContainsKey(hash) && !state.TrustedHashes.Contains(hash))
+            if (!lists.Catalog.Mods.ContainsKey(hash) && !state.TrustedHashes.Contains(hash))
                 findings.AddRange(CodeScanner.ScanBundled(mod.Folder));
 
             var verdict = Verdict.Evaluate(hash, mod.WorkshopId, mod.Name, findings, lists, state);

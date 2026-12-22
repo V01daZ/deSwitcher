@@ -123,7 +123,8 @@ namespace DeSwitcher.Modes
             preloadStarted = true;
             if (jobs.Count == 0)
             {
-                Log.Info("Preload: no mods found");
+                Log.Info("Preload: no mods found in " + dir.FullName);
+                new Thread(() => CheckFolders(dir.FullName)) { IsBackground = true }.Start();
                 return;
             }
             ModReport.Total = jobs.Count;
@@ -151,7 +152,7 @@ namespace DeSwitcher.Modes
                         }
                         catch (Exception e)
                         {
-                            Log.Error("Preload " + jobs[i].Folder.Name + " failed: " + e);
+                            Fail(jobs[i].Folder, e);
                         }
                         lock (gate)
                         {
@@ -169,7 +170,7 @@ namespace DeSwitcher.Modes
                                 }
                                 catch (Exception e)
                                 {
-                                    Log.Error("Preload " + jobs[committed].Folder.Name + " failed: " + e);
+                                    Fail(jobs[committed].Folder, e);
                                 }
                                 prepared[committed] = null;
                                 committed++;
@@ -182,11 +183,34 @@ namespace DeSwitcher.Modes
                         CompilerHost.Stop();
                         ModUpdates.CheckInBackground(loader.Loaded.Where(m => m.Info.WorkshopItem == null)
                             .Select(m => new KeyValuePair<string, string>(m.Info.Folder, m.Info.Name)).ToList());
+                        CheckFolders(dir.FullName);
                         ModReport.Busy = false;
                         Log.Info("Preloaded " + jobs.Count + " mods in " + watch.Elapsed.TotalSeconds.ToString("0.0") + " s on " + workers + " threads, " + built + " compiled");
                     }
                 }) { IsBackground = true }.Start();
             }
+        }
+
+        private static void CheckFolders(string mods)
+        {
+            try
+            {
+                foreach (var issue in DeSwitcher.Core.ModFolderCheck.Find(mods))
+                {
+                    Log.Warn("Mod folder problem, " + issue.Problem + ": " + issue.Path);
+                    ModReport.Complain(issue.Path, issue.Name, issue.Problem.ToString());
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Mods folder not checked: " + e.Message);
+            }
+        }
+
+        private static void Fail(DirectoryInfo folder, Exception e)
+        {
+            Log.Error("Preload " + folder.Name + " failed: " + e);
+            ModReport.Add(folder.FullName, folder.Name, DeSwitcher.Core.ModStatus.Clean, false, true);
         }
 
         private static ModFolderSource Source(DirectoryInfo dir)
@@ -209,11 +233,11 @@ namespace DeSwitcher.Modes
             try
             {
                 string gameDir = Path.GetFullPath(".");
-                var items = WorkshopFolders.Installed(gameDir);
+                var items = DeSwitcher.Core.WorkshopFolders.Installed(gameDir);
                 if (items.Count == 0)
                     return found;
                 var names = new HashSet<string>(local.Select(j => Title(CSharpModInfo.Read(j.Folder.FullName))).Where(n => n != null), StringComparer.OrdinalIgnoreCase);
-                var source = Source(new DirectoryInfo(WorkshopFolders.ContentDir(gameDir)));
+                var source = Source(new DirectoryInfo(DeSwitcher.Core.WorkshopFolders.ContentDir(gameDir)));
                 foreach (var item in items)
                 {
                     var info = CSharpModInfo.Read(item.Value.FullName);
@@ -383,6 +407,10 @@ namespace DeSwitcher.Modes
         private static readonly MethodInfo invokeBeforeSpawned = AccessTools.Method(GameTypes.Find("ModAPI"), "InvokeBeforeItemSpawned");
         private static readonly MethodInfo invokeSpawned = AccessTools.Method(GameTypes.Find("ModAPI"), "InvokeItemSpawned");
 
+        private static readonly FieldInfo beforeSpawn = AccessTools.Field(GameTypes.Find("CatalogBehaviour"), "beforeSpawnByAsset");
+        private static readonly FieldInfo afterSpawn = AccessTools.Field(GameTypes.Find("CatalogBehaviour"), "afterSpawnByAsset");
+        private static readonly FieldInfo assetInfo = AccessTools.Field(typeof(SpawnableAsset), "RelevantModMetadata");
+
         private static void RaiseSpawnEvent(MethodInfo invoke, object asset, GameObject instance)
         {
             if (spawnArgsType == null || invoke == null)
@@ -531,7 +559,7 @@ namespace DeSwitcher.Modes
         {
             if (!(asset is SpawnableAsset spawnable) || instance == null)
                 return;
-            object info = Traverse.Create(spawnable).Field("RelevantModMetadata").GetValue();
+            object info = assetInfo?.GetValue(spawnable);
             if (info != null)
                 GameFixes.RestoreLayout(spawnable, loader.GameMetaForInfo(info) as ModMetaData, instance);
         }
@@ -551,8 +579,8 @@ namespace DeSwitcher.Modes
         private static bool PerformSpawn(string field, object asset, GameObject instance)
         {
             object main = CatalogMain();
-            var map = Traverse.Create(main).Field(field).GetValue() as IDictionary;
-            object info = Traverse.Create(asset).Field("RelevantModMetadata").GetValue();
+            var map = (field == "beforeSpawnByAsset" ? beforeSpawn : afterSpawn)?.GetValue(main) as IDictionary;
+            object info = assetInfo?.GetValue(asset);
             if (map == null || info == null || !map.Contains(asset))
                 return false;
             var action = map[asset] as Action<GameObject>;

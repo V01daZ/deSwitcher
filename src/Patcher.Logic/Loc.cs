@@ -68,6 +68,7 @@ namespace DeSwitcher.Patcher.Logic
             ["tag.suspicious"] = ("подозрительный", "suspicious"),
             ["tag.dangerous"] = ("опасный", "dangerous"),
             ["tag.blocked"] = ("в чёрном списке", "blacklisted"),
+            ["payload.misplaced"] = ("Файлы deSwitcher лежат прямо в папке игры. Распакуйте архив целиком: рядом с People Playground.exe должна быть одна папка deSwitcher.", "The deSwitcher files are placed directly in the game folder. Extract the whole archive: next to People Playground.exe there should be one deSwitcher folder."),
             ["scan.none"] = ("Модов не найдено", "No mods found"),
             ["scan.running"] = ("Проверяю моды…", "Checking mods…"),
             ["lastcheck"] = ("Последняя проверка", "Last check"),

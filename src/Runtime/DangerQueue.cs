@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using DeSwitcher.Core;
 
 namespace DeSwitcher.Runtime
@@ -8,6 +9,8 @@ namespace DeSwitcher.Runtime
         public string Folder;
         public string Name;
         public ModVerdict Verdict;
+        public string LoaderHash;
+        public bool Rival;
     }
 
     public static class DangerQueue
@@ -22,6 +25,18 @@ namespace DeSwitcher.Runtime
                 Pending.RemoveAll(e => e.Folder == folder);
                 Pending.Add(new DangerEntry { Folder = folder, Name = name, Verdict = verdict });
             }
+        }
+
+        public static void AddLoader(string path, string hash)
+        {
+            lock (Gate)
+                Pending.Add(new DangerEntry { Folder = path, Name = Path.GetFileName(path), LoaderHash = hash });
+        }
+
+        public static void AddRival(string folder)
+        {
+            lock (Gate)
+                Pending.Insert(0, new DangerEntry { Folder = folder, Name = Path.GetFileName(folder), Rival = true });
         }
 
         public static DangerEntry Take()

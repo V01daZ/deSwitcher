@@ -15,26 +15,25 @@ namespace DeSwitcher.Runtime
         private float shownAt;
         private bool trustStage;
         private bool ru;
-        private bool stylesReady;
         private GUIStyle titleStyle;
-        private GUIStyle dimStyle;
-        private GUIStyle wrapStyle;
         private GUIStyle siteStyle;
+        private static DangerWindow instance;
+
+        public static bool Showing => instance != null && instance.current != null;
 
         private void EnsureStyles()
         {
-            if (stylesReady)
+            Ui.Ensure();
+            if (titleStyle != null)
                 return;
-            titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.54f, 0.6f) } };
-            dimStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, normal = { textColor = new Color(0.55f, 0.54f, 0.51f) } };
-            wrapStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, normal = { textColor = new Color(0.81f, 0.79f, 0.76f) } };
-            siteStyle = new GUIStyle(GUI.skin.label) { normal = { textColor = new Color(0.24f, 0.88f, 1f) } };
-            stylesReady = true;
+            titleStyle = new GUIStyle(Ui.Title) { normal = { textColor = Ui.Danger } };
+            siteStyle = new GUIStyle(Ui.Small) { normal = { textColor = Ui.Amber } };
         }
 
         private void Awake()
         {
-            ru = Application.systemLanguage == SystemLanguage.Russian;
+            ru = Bootstrap.Ru;
+            instance = this;
             DontDestroyOnLoad(gameObject);
         }
 
@@ -53,6 +52,8 @@ namespace DeSwitcher.Runtime
                 }
             }
 
+            useGUILayout = current != null;
+
             if (Time.unscaledTime >= nextMenuCheck)
             {
                 nextMenuCheck = Time.unscaledTime + 0.5f;
@@ -66,13 +67,13 @@ namespace DeSwitcher.Runtime
             {
                 if (SceneManager.GetActiveScene().name != "Menu")
                     return;
-                if (FindObjectOfType<DeswitchCredit>() != null)
+                if (FindObjectOfType<MenuSwitch>() != null)
                     return;
                 if (menuType == null)
-                    menuType = AccessTools.TypeByName("MenuController");
+                    menuType = GameTypes.Find("MenuController");
                 var menu = menuType != null ? FindObjectOfType(menuType) : null;
                 if (menu != null)
-                    DeswitchCredit.Attach(menu);
+                    MenuSwitch.Attach(menu);
             }
             catch
             {
@@ -84,40 +85,57 @@ namespace DeSwitcher.Runtime
             if (current == null)
                 return;
             EnsureStyles();
+            Ui.Begin();
 
             GUI.depth = -1000;
-            GUI.color = new Color(0f, 0f, 0f, 0.82f);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            Ui.Overlay();
 
             float w = 560, h = 360;
-            var box = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h);
-            GUI.color = new Color(0.06f, 0.06f, 0.07f, 1f);
-            GUI.DrawTexture(box, Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            var box = new Rect((Ui.W - w) / 2f, (Ui.H - h) / 2f, w, h);
+            GUI.Box(box, GUIContent.none, Ui.Panel);
 
             float elapsed = Time.realtimeSinceStartup - shownAt;
             bool locked = elapsed < LockSeconds;
 
-            GUI.color = new Color(1f, 0.24f, 0.35f, 1f);
-            GUI.DrawTexture(new Rect(box.x, box.y, box.width * Mathf.Clamp01(elapsed / LockSeconds), 3f), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            if (locked)
+                Ui.Fill(new Rect(box.x + 14, box.y + 1, (box.width - 28) * Mathf.Clamp01(elapsed / LockSeconds), 2f), Ui.Amber);
 
-            GUILayout.BeginArea(new Rect(box.x + 26, box.y + 18, box.width - 52, box.height - 36));
+            GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
 
-            GUILayout.Label(ru ? "ОПАСНЫЙ МОД" : "DANGEROUS MOD", titleStyle);
-            GUILayout.Label(current.Name + "  -  Mods/" + Path.GetFileName(current.Folder), dimStyle);
+            if (current.Rival)
+            {
+                DrawRival(locked);
+                GUILayout.EndArea();
+                return;
+            }
+
+            if (current.LoaderHash != null)
+            {
+                DrawLoader(locked);
+                GUILayout.EndArea();
+                return;
+            }
+
+            if (current.Verdict != null && current.Verdict.Status == ModStatus.Tampered)
+            {
+                DrawTampered(locked);
+                GUILayout.EndArea();
+                return;
+            }
+
+            Ui.Header(ru ? "опасный мод" : "dangerous mod", titleStyle);
+            GUILayout.Label(current.Name + "  -  " + Place(current.Folder), Ui.Small);
             GUILayout.Space(10);
             GUILayout.Label(trustStage
                 ? (ru ? "Если вы ошибётесь, вирус из этого мода получит доступ ко всему, к чему есть доступ у вас: файлам, паролям, аккаунтам. Делайте это, только если доверяете автору." : "If you are wrong, a virus in this mod gets access to everything you can: files, passwords, accounts. Only do this if you trust the author.")
                 : (ru ? "Этот мод пытается делать то, что модам не нужно. Мы его не загрузили. Так часто выглядят вирусы, которые крадут аккаунты и пароли." : "This mod tries to do things a mod never needs. We did not load it. Viruses that steal accounts and passwords often look like this."),
-                wrapStyle);
+                Ui.Body);
 
             if (!trustStage)
             {
                 GUILayout.Space(8);
                 foreach (var f in current.Verdict.Findings.Where(x => x.Severity == Severity.Dangerous).Select(x => x.RuleId).Distinct().Take(4))
-                    GUILayout.Label("-> " + FindingText(f), dimStyle);
+                    GUILayout.Label("-  " + FindingText(f), Ui.Small);
             }
 
             GUILayout.Space(10);
@@ -128,11 +146,11 @@ namespace DeSwitcher.Runtime
             GUILayout.BeginHorizontal();
             if (!trustStage)
             {
-                if (GUILayout.Button(ru ? "В карантин" : "Quarantine", GUILayout.Height(34)))
+                if (GUILayout.Button(ru ? "В карантин" : "Quarantine", Ui.Primary, GUILayout.Height(36)))
                     Finish(() => Quarantine());
-                if (GUILayout.Button(ru ? "Уберу сам" : "I'll remove it", GUILayout.Height(34)))
+                if (GUILayout.Button(ru ? "Уберу сам" : "I'll remove it", Ui.Secondary, GUILayout.Height(36)))
                     Finish(null);
-                if (current.Verdict.CanTrust && GUILayout.Button(ru ? "Доверяю..." : "Trust anyway...", GUILayout.Height(34)))
+                if (current.Verdict.CanTrust && GUILayout.Button(ru ? "Доверяю..." : "Trust anyway...", Ui.Secondary, GUILayout.Height(36)))
                 {
                     trustStage = true;
                     shownAt = Time.realtimeSinceStartup;
@@ -140,14 +158,105 @@ namespace DeSwitcher.Runtime
             }
             else
             {
-                if (GUILayout.Button(ru ? "Всё равно доверяю" : "Trust it anyway", GUILayout.Height(34)))
+                if (GUILayout.Button(ru ? "Всё равно доверяю" : "Trust it anyway", Ui.Secondary, GUILayout.Height(36)))
                     Finish(() => Guard.Trust(current.Verdict.Hash));
-                if (GUILayout.Button(ru ? "Отмена" : "Cancel", GUILayout.Height(34)))
+                if (GUILayout.Button(ru ? "Отмена" : "Cancel", Ui.Primary, GUILayout.Height(36)))
                     trustStage = false;
             }
             GUILayout.EndHorizontal();
             GUI.enabled = true;
             GUILayout.EndArea();
+        }
+
+        private static string Place(string folder)
+        {
+            string id = Path.GetFileName(folder);
+            return (folder.Replace('\\', '/').IndexOf("/workshop/content/", StringComparison.OrdinalIgnoreCase) >= 0 ? "Steam Workshop/" : "Mods/") + id;
+        }
+
+        private void DrawTampered(bool locked)
+        {
+            Ui.Header(ru ? "изменённый платный мод" : "modified paid mod", titleStyle);
+            GUILayout.Label(current.Name + "  -  Mods/" + Path.GetFileName(current.Folder), Ui.Small);
+            GUILayout.Space(10);
+            GUILayout.Label(ru
+                ? "Это платный мод, но его файлы изменены или это не ваша копия. Мы его не загрузили. Скачайте мод заново на deswitchstudio.com под своим аккаунтом."
+                : "This is a paid mod, but its files were changed or this is not your copy. We did not load it. Download the mod again at deswitchstudio.com under your account.",
+                Ui.Body);
+            GUILayout.Space(10);
+            GUILayout.Label("deswitchstudio.com", siteStyle);
+            GUILayout.FlexibleSpace();
+            GUI.enabled = !locked;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(ru ? "Понятно" : "Got it", Ui.Primary, GUILayout.Height(36)))
+                Finish(null);
+            GUILayout.EndHorizontal();
+            GUI.enabled = true;
+        }
+
+        private void DrawRival(bool locked)
+        {
+            Ui.Header(ru ? "два загрузчика модов" : "two mod loaders", titleStyle);
+            GUILayout.Label("deSwitcher + RE_PPG", Ui.Small);
+            GUILayout.Space(10);
+            GUILayout.Label(ru
+                ? "В игре стоит ещё и RE_PPG. Оба загружают одни и те же моды, поэтому предметы могут двоиться, а игра вылетать. Моды для RE_PPG работают и в deSwitcher, так что хватит одного. RE_PPG можно выключить: его файлы останутся, а включить обратно можно, удалив RE_PPG\\disable-runtime.flag."
+                : "RE_PPG is installed too. Both load the same mods, so items can appear twice and the game can crash. Mods made for RE_PPG also run in deSwitcher, so one loader is enough. You can turn RE_PPG off: its files stay, and deleting RE_PPG\\disable-runtime.flag turns it back on.",
+                Ui.Body);
+            GUILayout.FlexibleSpace();
+            GUI.enabled = !locked;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(ru ? "Выключить RE_PPG" : "Turn RE_PPG off", Ui.Primary, GUILayout.Height(36)))
+                Finish(() => File.WriteAllText(Path.Combine(current.Folder, DeSwitcher.Core.ForeignLoaders.RePpgOffFile), ""));
+            if (GUILayout.Button(ru ? "Позже" : "Later", Ui.Secondary, GUILayout.Height(36)))
+                Finish(null);
+            GUILayout.EndHorizontal();
+            GUI.enabled = true;
+        }
+
+        private void DrawLoader(bool locked)
+        {
+            string game = Path.GetDirectoryName(Bootstrap.HomeDir);
+            Ui.Header(ru ? "посторонний загрузчик" : "unknown code loader", titleStyle);
+            GUILayout.Label(current.Folder.Substring(Math.Min(game.Length + 1, current.Folder.Length)), Ui.Small);
+            GUILayout.Space(10);
+            GUILayout.Label(ru
+                ? "Этот файл запускает свой код при каждом старте игры, в обход проверки модов. Так работают BepInEx и MelonLoader, но так же прячутся вирусы, которые качают код из интернета. Если вы не ставили его сами, уберите его."
+                : "This file runs its own code every time the game starts, bypassing the mod checks. BepInEx and MelonLoader work this way, but so do viruses that download code from the internet. If you did not install it yourself, remove it.",
+                Ui.Body);
+            GUILayout.Space(10);
+            GUILayout.Label("deswitchstudio.com", siteStyle);
+            GUILayout.FlexibleSpace();
+            GUI.enabled = !locked;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(ru ? "Убрать" : "Remove", Ui.Primary, GUILayout.Height(36)))
+                Finish(RemoveLoader);
+            if (GUILayout.Button(ru ? "Это моё, оставить" : "It's mine, keep it", Ui.Secondary, GUILayout.Height(36)))
+                Finish(() => Guard.Trust(current.LoaderHash));
+            if (GUILayout.Button(ru ? "Позже" : "Later", Ui.Secondary, GUILayout.Height(36)))
+                Finish(null);
+            GUILayout.EndHorizontal();
+            GUI.enabled = true;
+        }
+
+        private void RemoveLoader()
+        {
+            string root = Path.Combine(Bootstrap.HomeDir, "Removed loaders");
+            Directory.CreateDirectory(root);
+            string dest = Path.Combine(root, current.Name);
+            int n = 2;
+            while (File.Exists(dest))
+                dest = Path.Combine(root, current.Name + "." + n++);
+            try
+            {
+                File.Move(current.Folder, dest);
+                Log.Info("Loader moved to " + dest);
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Could not move loader: " + e.Message);
+                System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + current.Folder + "\"");
+            }
         }
 
         private void Finish(Action act)

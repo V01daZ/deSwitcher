@@ -9,16 +9,11 @@ namespace DeSwitcher.Boot
     {
         private static bool started;
 
-        public static string GameDir
-        {
-            get
-            {
-                string managed = Path.GetDirectoryName(typeof(Entry).Assembly.Location);
-                return Path.GetFullPath(Path.Combine(managed, "..", ".."));
-            }
-        }
+        public static string HomeDir => Path.GetDirectoryName(typeof(Entry).Assembly.Location);
 
-        public static string HomeDir => Path.Combine(GameDir, "deSwitcher");
+        public static string GameDir => Path.GetDirectoryName(HomeDir);
+
+        public static string ManagedDir => Path.Combine(GameDir, "People Playground_Data", "Managed");
 
         public static void Init()
         {
@@ -27,8 +22,6 @@ namespace DeSwitcher.Boot
             started = true;
             try
             {
-                AppDomain.CurrentDomain.AssemblyResolve += Resolve;
-                Updates.ApplyPending(HomeDir, Log);
                 var runtime = Assembly.LoadFrom(Path.Combine(HomeDir, "deSwitcher.Runtime.dll"));
                 var game = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "Assembly-CSharp");
                 runtime.GetType("DeSwitcher.Runtime.Bootstrap", true).GetMethod("Start").Invoke(null, new object[] { game, HomeDir });
@@ -39,7 +32,7 @@ namespace DeSwitcher.Boot
             }
         }
 
-        private static Assembly Resolve(object sender, ResolveEventArgs args)
+        internal static Assembly Resolve(object sender, ResolveEventArgs args)
         {
             string name = new AssemblyName(args.Name).Name;
             var loaded = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == name);

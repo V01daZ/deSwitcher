@@ -1,0 +1,7 @@
+namespace DeSwitcher.Boot
+{
+    internal static class UpdateKey
+    {
+        public const string PublicXml = "<RSAKeyValue><Modulus>vnfzPdqfRwIGwXREswEO7jzbIXvftx00LU8H4qQFw6XHyHNqXx0uVUBJLJNeJMnlnR6u7Q419901qMP5rm7f7Hm4EFTquqXQGD0ERxJrew1U5NHOupPU8Ir3zqUubx1Yp4UgO1tig61fK+cY5O3dRqQcd14O3rA7xZPK2FJKPqyocIsWb9JTdD63E5fdOL8L8yeiULzHupVosWgMixm5+HCu5hA7Suk2qPXsK+sxbkHRD8w5OfjB8C1eQxhhExuZIs5CKldx1Nw2VeRHZb1YJG4F6YkE5D4M4GlBlTRQ4gFUwwT0hRVvwoDNEwQVvVjFl3D7/ufjYKwFzQ7F4gxuUi7b52noTpLHHafCBnUgIWezSoeeirFECkBXI8cDKXVS+9jScp8fnV7B/2095aTU9hUatlFNbL6fiAa2FaXHizaAHrXR9vY8wWAlJ2JASt3fBK9I/fSUnJl+7INYNU7Aj0gcbpIqlhZGqir9lfnkoyDyf+oDorVuv2tpLgTXTWSB</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
+    }
+}

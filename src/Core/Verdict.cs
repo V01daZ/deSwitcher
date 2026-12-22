@@ -10,7 +10,8 @@ namespace DeSwitcher.Core
         Trusted,
         Suspicious,
         Dangerous,
-        Blocked
+        Blocked,
+        Tampered
     }
 
     public sealed class ModVerdict
@@ -22,7 +23,7 @@ namespace DeSwitcher.Core
         public IReadOnlyList<Finding> Findings;
 
         public bool CanTrust => Status == ModStatus.Dangerous;
-        public bool NeedsDecision => Status == ModStatus.Dangerous || Status == ModStatus.Blocked;
+        public bool NeedsDecision => Status == ModStatus.Dangerous || Status == ModStatus.Blocked || Status == ModStatus.Tampered;
         public bool MayLoad => !NeedsDecision;
     }
 

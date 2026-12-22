@@ -7,14 +7,17 @@
     <RootNamespace>DeSwitcher.Patcher</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DebugType>none</DebugType>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Patcher.Logic\Patcher.Logic.csproj" />
     <ProjectReference Include="..\Core\Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Assets\Silkscreen.ttf" />
-    <Resource Include="Assets\Silkscreen-Bold.ttf" />
+    <Resource Include="Assets\Jersey10-Regular.ttf" />
+    <Resource Include="Assets\PressStart2P-Regular.ttf" />
     <Resource Include="Assets\hero.png" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\switch.png" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,43 @@
+﻿deSwitcher 3.2 - how to install
+=================================
+
+deSwitcher brings C# mods back to People Playground 1.28 and checks every mod before it runs.
+
+EASIEST WAY: STEAM
+Subscribe to deSwitcher in the Steam Workshop, then open
+  steamapps\workshop\content\1118200\3860961146\deSwitcher
+run deSwitcher.exe and press "Enable mods". Stay subscribed: new versions install themselves.
+
+INSTALL FROM THIS ARCHIVE
+1. Close People Playground.
+2. In Steam, right-click People Playground -> Properties -> Installed Files -> Verify integrity of game files.
+3. Open the game folder: right-click People Playground -> Manage -> Browse local files.
+4. Unpack EVERYTHING from this archive into that folder. Replace files if Windows asks.
+   Next to "People Playground.exe" you should now see:
+     version.dll
+     doorstop_config.ini
+     deSwitcher (folder)
+5. Start the game. In the bottom-left corner of the main menu you will see the deSwitcher badge.
+   That means it works. The first start takes longer while your mods are compiled.
+
+Do NOT put deSwitcher into the Mods folder.
+
+UPDATING FROM AN OLDER VERSION
+Just unpack the new archive into the game folder and replace the files.
+The old version switches itself off on the first start and your game files are restored.
+You don't need "Remove patch" or "Enable mods" anymore.
+
+ADDING MODS
+Unzip mods into the game's Mods folder (in the game: Mods -> Open "Mods" folder in Explorer).
+Or subscribe to C# mods in the Steam Workshop: deSwitcher loads them on the next start.
+Checked mods: deswitchstudio.com/mods - there is also a tile for it in the game's catalog.
+
+IF SOMETHING DOESN'T WORK
+- Open deSwitcher\deSwitcher.exe in the game folder to see your mods, quarantine and settings.
+- Some antivirus programs flag version.dll. It is Unity Doorstop, the open source loader that BepInEx uses too.
+- To turn deSwitcher off for a while, put an empty file named off.txt into the deSwitcher folder. Delete it to turn it on again.
+- If a new version does not reach the menu three times, the previous one comes back by itself.
+- To remove deSwitcher: deSwitcher\deSwitcher.exe -> Settings -> Remove deSwitcher from the game.
+- Still stuck? Send us deSwitcher\deSwitcher.log on deswitchstudio.com.
+
+deswitchstudio.com

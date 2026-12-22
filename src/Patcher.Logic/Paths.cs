@@ -15,7 +15,10 @@ namespace DeSwitcher.Patcher.Logic
         public static string Backup(string game) =>
             GameLocator.ManagedDll(game) + ".deswitcher.bak";
 
-        public static string BootDll(string game) =>
-            Path.Combine(GameLocator.ManagedDir(game), "deSwitcher.Boot.dll");
+        public static string Proxy(string game) => Path.Combine(game, "version.dll");
+
+        public static string DoorstopConfig(string game) => Path.Combine(game, "doorstop_config.ini");
+
+        public static string DoorstopSource(string game) => Path.Combine(Home(game), "Doorstop");
     }
 }

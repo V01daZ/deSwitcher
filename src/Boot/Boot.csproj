@@ -6,6 +6,9 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Newtonsoft.Json"><HintPath>..\..\third_party\refs\beta\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <Compile Include="..\Patcher.Logic\Hook.cs" Link="Hook.cs" />
+    <Compile Include="..\Core\Signature.cs" Link="Signature.cs" />
+    <InternalsVisibleTo Include="Patcher.Tests" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
   </ItemGroup>
 </Project>

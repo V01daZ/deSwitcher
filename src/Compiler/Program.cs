@@ -23,6 +23,7 @@ namespace DeSwitcher.Compiler
     {
         public int Id;
         public bool Ok;
+        public bool SourceErrors;
         public List<string> Errors = new List<string>();
     }
 
@@ -32,6 +33,7 @@ namespace DeSwitcher.Compiler
 
         public static int Main()
         {
+            StartJitProfile();
             var utf8 = new UTF8Encoding(false);
             var input = new StreamReader(Console.OpenStandardInput(), utf8);
             var output = new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true };
@@ -52,6 +54,20 @@ namespace DeSwitcher.Compiler
                 output.WriteLine(JsonConvert.SerializeObject(reply, Formatting.None));
             }
             return 0;
+        }
+
+        private static void StartJitProfile()
+        {
+            try
+            {
+                string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profile");
+                Directory.CreateDirectory(dir);
+                System.Runtime.ProfileOptimization.SetProfileRoot(dir);
+                System.Runtime.ProfileOptimization.StartProfile("compiler.profile");
+            }
+            catch
+            {
+            }
         }
 
         public static CompileReply Compile(CompileRequest request)
@@ -91,12 +107,16 @@ namespace DeSwitcher.Compiler
                 platform: Platform.AnyCpu,
                 concurrentBuild: true);
             var compilation = CSharpCompilation.Create(SafeName(request.AssemblyName), trees, references, options);
+            if (trees.Any(NeedsPolyfills))
+                compilation = Polyfills.Add(compilation, parse);
 
             using (var ms = new MemoryStream())
             {
                 var result = compilation.Emit(ms);
                 if (!result.Success)
                 {
+                    reply.SourceErrors = true;
+                    reply.Errors.AddRange(missing);
                     reply.Errors.AddRange(result.Diagnostics
                         .Where(d => d.Severity == DiagnosticSeverity.Error)
                         .Take(50)
@@ -104,7 +124,7 @@ namespace DeSwitcher.Compiler
                     return reply;
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(request.Output)));
-                string tmp = request.Output + ".tmp";
+                string tmp = request.Output + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
                 File.WriteAllBytes(tmp, ms.ToArray());
                 if (File.Exists(request.Output))
                     File.Delete(request.Output);
@@ -113,6 +133,11 @@ namespace DeSwitcher.Compiler
             reply.Ok = true;
             return reply;
         }
+
+        private static bool NeedsPolyfills(SyntaxTree tree) =>
+            tree.GetRoot().DescendantTokens().Any(t =>
+                t.IsKind(SyntaxKind.InitKeyword) || t.IsKind(SyntaxKind.RecordKeyword) || t.IsKind(SyntaxKind.RequiredKeyword)
+                || t.ValueText.StartsWith("CallerArgumentExpression", StringComparison.Ordinal));
 
         private static MetadataReference Reference(string path)
         {

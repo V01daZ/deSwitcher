@@ -15,12 +15,30 @@ namespace DeSwitcher.Runtime
         public static Shape Shape { get; private set; }
         public static bool GuardReady { get; private set; }
         public static string UnsupportedReason { get; private set; }
+        public static bool Ru { get; private set; }
+        public static readonly System.Collections.Generic.List<string> Broken = new System.Collections.Generic.List<string>();
+
+        public static void MarkBroken(string feature, Exception e)
+        {
+            Broken.Add(feature);
+            Log.Error("Hook point broken, feature off: " + feature + " - " + (e.InnerException ?? e).Message);
+        }
+        public static string GameDll => Path.Combine(Path.GetDirectoryName(HomeDir), "People Playground_Data", "Managed", "Assembly-CSharp.dll");
 
         public static void Start(Assembly game, string homeDir)
         {
             HomeDir = homeDir;
+            try
+            {
+                string lang = Path.Combine(homeDir, "lang.txt");
+                Ru = File.Exists(lang) && File.ReadAllText(lang).Trim() == "ru";
+            }
+            catch
+            {
+            }
             Log.Init(homeDir);
             Log.Info("deSwitcher runtime starting");
+            CrashGuard.Init();
 
             try
             {
@@ -40,10 +58,16 @@ namespace DeSwitcher.Runtime
                 return;
             }
 
+            GameTypes.Init(game);
             PrepareCache(game);
 
-            Shape = GameShape.Detect(game.Location);
+            Shape = GameShape.Detect(GameDll);
             Log.Info("Game shape: " + Shape);
+
+            var ui = new UnityEngine.GameObject("deSwitcher");
+            UnityEngine.Object.DontDestroyOnLoad(ui);
+            ui.AddComponent<DangerWindow>();
+            ui.AddComponent<Overlay>();
 
             if (Shape == Shape.Unsupported || !GuardReady)
             {
@@ -60,17 +84,47 @@ namespace DeSwitcher.Runtime
                 modes.GetType(entryType, true)
                     .GetMethod("Apply")
                     .Invoke(null, new object[] { harmony, game });
-                new UnityEngine.GameObject("deSwitcher").AddComponent<DangerWindow>();
-                var menuAwake = HarmonyLib.AccessTools.Method(HarmonyLib.AccessTools.TypeByName("MenuController"), "Awake");
-                if (menuAwake != null)
+                new System.Threading.Thread(CheckLoaders) { IsBackground = true }.Start();
+                try
+                {
+                    var menuAwake = HarmonyLib.AccessTools.Method(GameTypes.Find("MenuController"), "Awake");
                     harmony.Patch(menuAwake, postfix: new HarmonyLib.HarmonyMethod(typeof(Bootstrap), nameof(AfterMenuAwake)));
-                Updater.CheckInBackground();
+                }
+                catch (Exception e)
+                {
+                    MarkBroken("MenuController.Awake", e);
+                }
                 Log.Info("Patches applied for " + Shape + " mode");
             }
             catch (Exception e)
             {
                 UnsupportedReason = "could not install the mod loader";
                 Log.Error("Patch failed: " + (e.InnerException ?? e));
+            }
+        }
+
+        private static void CheckLoaders()
+        {
+            try
+            {
+                string rival = ForeignLoaders.ActiveRePpg(Path.GetDirectoryName(HomeDir));
+                if (rival != null)
+                {
+                    Log.Warn("RE_PPG is active too, mods would load twice");
+                    DangerQueue.AddRival(rival);
+                }
+                foreach (string path in ForeignLoaders.Find(Path.GetDirectoryName(HomeDir), Path.Combine(HomeDir, "Doorstop", "version.dll")))
+                {
+                    string hash = ForeignLoaders.Hash(path);
+                    if (Guard.State.TrustedHashes.Contains(hash))
+                        continue;
+                    Log.Warn("Foreign code loader: " + path);
+                    DangerQueue.AddLoader(path, hash);
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Loader check failed: " + e.Message);
             }
         }
 
@@ -97,12 +151,20 @@ namespace DeSwitcher.Runtime
 
         private static void AfterMenuAwake(object __instance)
         {
-            DeswitchCredit.Attach(__instance);
+            MenuSwitch.Attach(__instance);
+            try
+            {
+                File.Delete(Path.Combine(HomeDir, "trial.txt"));
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Update trial mark not removed: " + e.Message);
+            }
         }
 
         public static string[] ReferenceLocations(Assembly game)
         {
-            string managed = Path.GetDirectoryName(game.Location);
+            string managed = Path.GetDirectoryName(GameDll);
             return Directory.GetFiles(managed, "*.dll")
                 .Where(f =>
                 {
@@ -117,6 +179,7 @@ namespace DeSwitcher.Runtime
                         || name == "System.Core.dll"
                         || name == "Newtonsoft.Json.dll"
                         || name == "Ceras.dll"
+                        || name == "Caching.dll"
                         || name == "ModModels.dll";
                 })
                 .Select(f => Path.GetFileName(f) == "Assembly-CSharp.dll" && File.Exists(f + ".deswitcher.bak") ? f + ".deswitcher.bak" : f)

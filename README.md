@@ -1,38 +1,48 @@
 # deSwitcher
 
-A mod loader and patcher for People Playground by [Switch Studio](https://deswitchstudio.com).
+A C# mod loader for People Playground by [Switch Studio](https://deswitchstudio.com).
 
-People Playground's safe mode disables C# mods. deSwitcher patches the game to load them again, and adds a protection layer: every mod is compiled and its IL is scanned for malware before it runs. Dangerous mods are held back behind an in-game warning; known-bad mods are blocked from a signed blocklist. It works on both the stable (Legacy) and beta (Registry) game builds and survives game updates (re-run the patch after an update).
+People Playground's safe mode disables C# mods. deSwitcher loads them again and adds a protection layer: every mod is compiled and its IL is scanned for malicious code before it runs. Dangerous mods are held back behind an in-game warning, and known-bad mods are blocked from a signed list. The game's files are never changed, so Steam updates don't turn it off.
 
-## Requirements
+It works on People Playground 1.28 and on the old 1.27 branch, and loads mods from the `Mods` folder and from the Steam Workshop.
 
-- Windows 10/11 with .NET Framework 4.8 (preinstalled) to run.
-- .NET SDK 8+ to build.
-- The game's reference assemblies to build the runtime (see Build).
+## Download
+
+- [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860961146)
+- [deswitchstudio.com](https://deswitchstudio.com/mod/restore-mods)
+- [GitHub releases](https://github.com/V01daZ/deSwitcher/releases)
+
+## Install
+
+1. Close People Playground.
+2. Unpack the whole archive into the game folder, next to `People Playground.exe`. Do not put it in the `Mods` folder.
+3. Start the game. The deSwitcher badge in the bottom-left corner of the main menu means it worked.
+
+To remove it, open `deSwitcher\deSwitcher.exe` - **Settings** - **Remove deSwitcher from the game**.
+
+## How it works
+
+[Unity Doorstop](https://github.com/NeighTools/UnityDoorstop) (`version.dll`) starts `deSwitcher.Boot.dll` before the game. Boot hooks the game assembly in memory and hands over to the runtime, which compiles, scans and loads the mods in the main menu. Compiled mods are cached, so only new and changed ones are compiled again.
+
+If the Workshop item is installed, Boot checks its signed file list on start and applies a newer version.
 
 ## Build
 
-The runtime projects compile against the game's own assemblies, which are not in this repo. Copy the referenced DLLs from your People Playground install (`People Playground_Data\Managed\`) into `third_party\refs\beta\`. The exact files are the `HintPath` references in `src\*\*.csproj` (Assembly-CSharp, UnityEngine*, Newtonsoft.Json and a few others).
+Requirements: Windows 10/11 with .NET Framework 4.8 and .NET SDK 8 or newer.
 
-Then build and assemble the distributable:
+The runtime compiles against the game's own assemblies, which are not in this repo. Copy the DLLs from `People Playground_Data\Managed\` into the `third_party\refs` folders named by the `HintPath` references in `src\*\*.csproj`. Then run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build\pack.ps1
 ```
 
-This builds the projects in Release and writes the launcher to `out\`: `deSwitcher.exe` next to its `payload\` folder. Ship the whole `out\` folder together.
-
-## Run
-
-Run `out\deSwitcher.exe` and press "Enable mods". The exe needs the adjacent `payload\` folder. If the game is in Program Files, Windows prompts for admin to patch it.
-
-On the beta (Registry) build, mods compile in the main menu (progress in the bottom-left corner). If you enter a map before it finishes, re-enter the map to apply the late mods. Re-press "Enable mods" after every deSwitcher or game update.
+The result is in `out\`. Unpack its contents into the game folder.
 
 ## Layout
 
-- `src\Patcher`, `src\Patcher.Logic` - WPF launcher and its logic.
-- `src\Runtime`, `src\Modes`, `src\Legacy` - injected runtime: mod loading, scanning, the in-game warning. `Modes` is beta (Registry), `Legacy` is stable.
-- `src\Core` - shared scanner, guard lists and signatures.
-- `src\Compiler` - Roslyn mod compiler.
-- `src\Boot`, `src\Shim` - hook bootstrap and compile shim.
-- `build\pack.ps1` - builds and assembles the distributable.
+- `src\Boot` - Doorstop entry point, startup hook, updates from the Workshop.
+- `src\Runtime`, `src\Modes`, `src\Legacy` - mod loading, checks and in-game windows. `Modes` is for 1.28, `Legacy` for 1.27.
+- `src\Core` - scanner, guard lists and signatures.
+- `src\Compiler`, `src\Shim` - Roslyn mod compiler and compatibility shim.
+- `src\Patcher`, `src\Patcher.Logic` - the launcher and its logic.
+- `build` - packing script, Doorstop, sounds and install guides.

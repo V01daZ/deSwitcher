@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace DeSwitcher.Core
@@ -11,6 +10,7 @@ namespace DeSwitcher.Core
         private static readonly string[] ExcludedDirs = { "bin", "obj", "logs" };
         private static readonly string[] ExcludedExtensions = { ".pdb", ".cache", ".log", ".cfg" };
         private static readonly string[] ExcludedNames = { "thumbs.db", "desktop.ini", ".ds_store" };
+        private static readonly string[] ExcludedRelPaths = { "deswitcher/mod.lic" };
 
         public static string Compute(string modFolder)
         {
@@ -21,25 +21,44 @@ namespace DeSwitcher.Core
                 .OrderBy(f => f.Rel, StringComparer.Ordinal)
                 .ToList();
 
-            using (var sha = SHA256.Create())
+            using (var sha = new Sha256Stream())
             {
                 foreach (var f in files)
                 {
-                    byte[] path = Encoding.UTF8.GetBytes(f.Rel);
-                    byte[] content = f.Rel == "mod.json" ? CanonicalMeta(File.ReadAllBytes(f.Full)) : File.ReadAllBytes(f.Full);
-                    Feed(sha, path);
-                    Feed(sha, new byte[] { 0 });
-                    Feed(sha, BitConverter.IsLittleEndian ? BitConverter.GetBytes((long)content.Length) : BitConverter.GetBytes((long)content.Length).Reverse().ToArray());
-                    Feed(sha, content);
+                    sha.Append(Encoding.UTF8.GetBytes(f.Rel));
+                    sha.Append(new byte[] { 0 });
+                    if (f.Rel == "mod.json")
+                    {
+                        byte[] meta = CanonicalMeta(File.ReadAllBytes(f.Full));
+                        sha.Append(Length(meta.Length));
+                        sha.Append(meta);
+                        continue;
+                    }
+                    using (var stream = new FileStream(f.Full, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan))
+                    {
+                        long length = stream.Length;
+                        sha.Append(Length(length));
+                        if (sha.AppendFile(stream) != length)
+                            throw new IOException("file changed while reading: " + f.Rel);
+                    }
                 }
-                sha.TransformFinalBlock(new byte[0], 0, 0);
-                return ToHex(sha.Hash);
+                return ToHex(sha.Finish());
             }
+        }
+
+        private static byte[] Length(long value)
+        {
+            byte[] bytes = BitConverter.GetBytes(value);
+            if (!BitConverter.IsLittleEndian)
+                Array.Reverse(bytes);
+            return bytes;
         }
 
         public static bool IsExcluded(string relativePath)
         {
             string rel = Normalize(relativePath);
+            if (ExcludedRelPaths.Contains(rel))
+                return true;
             string[] parts = rel.Split('/');
             for (int i = 0; i < parts.Length - 1; i++)
                 if (ExcludedDirs.Contains(parts[i]))
@@ -74,8 +93,5 @@ namespace DeSwitcher.Core
 
         private static string Normalize(string path) =>
             path.Replace('\\', '/').TrimStart('/').ToLowerInvariant();
-
-        private static void Feed(HashAlgorithm sha, byte[] data) =>
-            sha.TransformBlock(data, 0, data.Length, null, 0);
     }
 }

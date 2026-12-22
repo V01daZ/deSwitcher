@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Threading;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -11,21 +13,56 @@ namespace DeSwitcher.Runtime
     public sealed class CompileOutcome
     {
         public bool Ok;
+        public bool SourceErrors;
         public List<string> Errors = new List<string>();
     }
 
     public static class CompilerHost
     {
-        private static readonly object Gate = new object();
-        private static Process process;
-        private static StreamWriter input;
+        public static readonly int Workers = Math.Max(1, Math.Min(4, Environment.ProcessorCount / 2));
+
+        private const int TimeoutMs = 120000;
+
+        private static readonly ConcurrentBag<Worker> Idle = new ConcurrentBag<Worker>();
+        private static readonly SemaphoreSlim Slots = new SemaphoreSlim(Workers, Workers);
+        private static readonly ConcurrentDictionary<string, object> OutputLocks = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
         private static int nextId;
 
         public static string ExePath => Path.Combine(Bootstrap.HomeDir, "Compiler", "deSwitcher.Compiler.exe");
 
         public static CompileOutcome Compile(string assemblyName, string[] sources, string[] references, string output, Dictionary<string, string> rewrites)
         {
-            lock (Gate)
+            lock (OutputLocks.GetOrAdd(output, _ => new object()))
+            {
+                Slots.Wait();
+                Worker worker = null;
+                try
+                {
+                    if (!Idle.TryTake(out worker))
+                        worker = new Worker();
+                    return worker.Compile(assemblyName, sources, references, output, rewrites);
+                }
+                finally
+                {
+                    if (worker != null)
+                        Idle.Add(worker);
+                    Slots.Release();
+                }
+            }
+        }
+
+        public static void Stop()
+        {
+            while (Idle.TryTake(out var worker))
+                worker.Stop();
+        }
+
+        private sealed class Worker
+        {
+            private Process process;
+            private StreamWriter input;
+
+            public CompileOutcome Compile(string assemblyName, string[] sources, string[] references, string output, Dictionary<string, string> rewrites)
             {
                 for (int attempt = 0; attempt < 2; attempt++)
                 {
@@ -34,7 +71,7 @@ namespace DeSwitcher.Runtime
                         EnsureStarted();
                         var request = new JObject
                         {
-                            ["Id"] = ++nextId,
+                            ["Id"] = Interlocked.Increment(ref nextId),
                             ["AssemblyName"] = assemblyName,
                             ["Sources"] = new JArray(sources),
                             ["References"] = new JArray(references),
@@ -42,7 +79,7 @@ namespace DeSwitcher.Runtime
                             ["Rewrites"] = rewrites == null ? null : JObject.FromObject(rewrites),
                         };
                         input.WriteLine(request.ToString(Formatting.None));
-                        string line = process.StandardOutput.ReadLine();
+                        string line = ReadReply();
                         if (line == null)
                             throw new IOException("compiler exited");
                         var reply = JObject.Parse(line);
@@ -50,6 +87,7 @@ namespace DeSwitcher.Runtime
                         if (reply["Errors"] is JArray errors)
                             foreach (var e in errors)
                                 outcome.Errors.Add((string)e);
+                        outcome.SourceErrors = !outcome.Ok && (bool?)reply["SourceErrors"] == true;
                         return outcome;
                     }
                     catch (Exception e)
@@ -62,11 +100,31 @@ namespace DeSwitcher.Runtime
                 }
                 return new CompileOutcome();
             }
-        }
 
-        public static void Stop()
-        {
-            lock (Gate)
+            private string ReadReply()
+            {
+                var current = process;
+                bool late = false;
+                using (new Timer(_ =>
+                {
+                    late = true;
+                    try
+                    {
+                        current.Kill();
+                    }
+                    catch
+                    {
+                    }
+                }, null, TimeoutMs, Timeout.Infinite))
+                {
+                    string line = current.StandardOutput.ReadLine();
+                    if (line == null && late)
+                        throw new TimeoutException("no answer in " + TimeoutMs / 1000 + " s");
+                    return line;
+                }
+            }
+
+            public void Stop()
             {
                 try
                 {
@@ -83,26 +141,26 @@ namespace DeSwitcher.Runtime
                 process = null;
                 input = null;
             }
-        }
 
-        private static void EnsureStarted()
-        {
-            if (process != null && !process.HasExited)
-                return;
-            if (!File.Exists(ExePath))
-                throw new FileNotFoundException("missing " + ExePath);
-            var utf8 = new UTF8Encoding(false);
-            var info = new ProcessStartInfo(ExePath)
+            private void EnsureStarted()
             {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                WorkingDirectory = Path.GetDirectoryName(ExePath),
-                StandardOutputEncoding = utf8,
-            };
-            process = Process.Start(info);
-            input = new StreamWriter(process.StandardInput.BaseStream, utf8) { AutoFlush = true };
+                if (process != null && !process.HasExited)
+                    return;
+                if (!File.Exists(ExePath))
+                    throw new FileNotFoundException("missing " + ExePath);
+                var utf8 = new UTF8Encoding(false);
+                var info = new ProcessStartInfo(ExePath)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    WorkingDirectory = Path.GetDirectoryName(ExePath),
+                    StandardOutputEncoding = utf8,
+                };
+                process = Process.Start(info);
+                input = new StreamWriter(process.StandardInput.BaseStream, utf8) { AutoFlush = true };
+            }
         }
     }
 }

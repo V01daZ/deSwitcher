@@ -19,14 +19,22 @@ namespace DeSwitcher.Core
         public Dictionary<string, string> Mods = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
+    public sealed class ProtectedMods
+    {
+        public Dictionary<string, string> Names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public string LicenceModulusB64;
+    }
+
     public sealed class GuardLists
     {
         public const string BaseUrl = "https://deswitchstudio.com/api/guard/";
         public const string BlocklistUrl = BaseUrl + "blocklist.json";
         public const string CatalogUrl = BaseUrl + "catalog.json";
+        public const string ProtectedUrl = BaseUrl + "protected.json";
 
         public Blocklist Blocklist = new Blocklist();
         public Catalog Catalog = new Catalog();
+        public ProtectedMods Protected = new ProtectedMods();
         public bool Fresh;
 
         public static GuardLists Empty => new GuardLists();
@@ -40,11 +48,14 @@ namespace DeSwitcher.Core
             var result = new GuardLists();
             bool freshBlock = Fetch(download, BlocklistUrl, cache, "blocklist.json", publicKeyXml, out byte[] block);
             bool freshCatalog = Fetch(download, CatalogUrl, cache, "catalog.json", publicKeyXml, out byte[] catalog);
+            Fetch(download, ProtectedUrl, cache, "protected.json", publicKeyXml, out byte[] prot);
             result.Fresh = freshBlock && freshCatalog;
             if (block != null)
                 result.Blocklist = ParseBlocklist(block);
             if (catalog != null)
                 result.Catalog = ParseCatalog(catalog);
+            if (prot != null)
+                result.Protected = ParseProtected(prot);
             foreach (var entry in BuiltInCatalog.Mods)
                 if (!result.Catalog.Mods.ContainsKey(entry.Key))
                     result.Catalog.Mods[entry.Key] = entry.Value;
@@ -149,6 +160,16 @@ namespace DeSwitcher.Core
             var c = new Catalog();
             Fill(Parse(data), "mods", c.Mods);
             return c;
+        }
+
+        internal static ProtectedMods ParseProtected(byte[] data)
+        {
+            var root = Parse(data);
+            var p = new ProtectedMods();
+            Fill(root, "mods", p.Names);
+            if (root?["key"] != null && root["key"].Type == JTokenType.String)
+                p.LicenceModulusB64 = (string)root["key"];
+            return p;
         }
     }
 

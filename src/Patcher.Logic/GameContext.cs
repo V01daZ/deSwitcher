@@ -18,16 +18,28 @@ namespace DeSwitcher.Patcher.Logic
 
         public GameContext(string payloadDir)
         {
-            this.payloadDir = payloadDir;
+            this.payloadDir = Path.GetFullPath(payloadDir).TrimEnd(Path.DirectorySeparatorChar);
         }
+
+        public string InGameDir
+        {
+            get
+            {
+                string parent = Path.GetDirectoryName(payloadDir);
+                return Path.GetFileName(payloadDir) == "deSwitcher" && GameLocator.IsGame(parent) ? parent : null;
+            }
+        }
+
+        public bool RunsFromGame => InGameDir != null && Game != null
+            && string.Equals(Path.GetFullPath(Game).TrimEnd(Path.DirectorySeparatorChar), InGameDir, StringComparison.OrdinalIgnoreCase);
 
         public bool Locate(string dir = null)
         {
-            Game = dir ?? GameLocator.Find();
+            Game = dir ?? InGameDir ?? GameLocator.Find();
             if (Game == null || !GameLocator.IsGame(Game))
                 return false;
             Version = GameLocator.Version(Game);
-            Installed = Hook.IsApplied(GameLocator.ManagedDir(Game));
+            RefreshInstalled();
             return true;
         }
 
@@ -68,11 +80,12 @@ namespace DeSwitcher.Patcher.Logic
             }
         }
 
-        public void RefreshInstalled() => Installed = Hook.IsApplied(GameLocator.ManagedDir(Game));
+        public void RefreshInstalled() =>
+            Installed = File.Exists(Paths.Proxy(Game)) && File.Exists(Paths.DoorstopConfig(Game))
+                && File.ReadAllText(Paths.DoorstopConfig(Game)).Contains(@"deSwitcher\deSwitcher.Boot.dll");
 
         public string CompilerExe => Path.Combine(payloadDir, "Compiler", "deSwitcher.Compiler.exe");
-        public string ShimDll => Path.Combine(payloadDir, "deSwitcher", "deSwitcher.Shim.dll");
-        public string BootDll => Path.Combine(payloadDir, "deSwitcher.Boot.dll");
+        public string ShimDll => Path.Combine(payloadDir, "deSwitcher.Shim.dll");
 
         private string[] References()
         {
@@ -86,7 +99,7 @@ namespace DeSwitcher.Patcher.Logic
                         || n == "Assembly-CSharp.dll" || n == "Assembly-CSharp-firstpass.dll"
                         || n == "netstandard.dll" || n == "mscorlib.dll" || n == "System.dll"
                         || n == "System.Core.dll" || n == "Newtonsoft.Json.dll" || n == "Ceras.dll"
-                        || n == "ModModels.dll";
+                        || n == "ModModels.dll" || n == "Caching.dll";
                 })
                 .Select(f => Path.GetFileName(f) == "Assembly-CSharp.dll" ? Hook.OriginalGameDll(managed) : f)
                 .ToArray();
@@ -113,22 +126,33 @@ namespace DeSwitcher.Patcher.Logic
         {
             if (ForeignPatches.Detect(Game).Count > 0)
                 throw new InvalidOperationException("foreign-patch");
-            Payload.LayDown(payloadDir, Game);
-            Hook.Apply(GameLocator.ManagedDir(Game), File.ReadAllBytes(BootDll));
+            if (!RunsFromGame)
+                Payload.LayDown(payloadDir, Game);
+            Loc.Save(Paths.Home(Game));
+            if (Hook.IsApplied(GameLocator.ManagedDir(Game)))
+                File.WriteAllText(Path.Combine(Paths.Home(Game), "migrated.txt"), "");
+            Hook.Remove(GameLocator.ManagedDir(Game));
+            File.Copy(Path.Combine(Paths.DoorstopSource(Game), "version.dll"), Paths.Proxy(Game), true);
+            File.Copy(Path.Combine(Paths.DoorstopSource(Game), "doorstop_config.ini"), Paths.DoorstopConfig(Game), true);
             Installed = true;
         }
 
         public void Remove()
         {
+            if (Installed)
+            {
+                File.Delete(Paths.Proxy(Game));
+                File.Delete(Paths.DoorstopConfig(Game));
+            }
             Hook.Remove(GameLocator.ManagedDir(Game));
-            Payload.Clear(Game);
+            Payload.Clear(Game, RunsFromGame);
             Installed = false;
         }
 
         public bool PayloadOutdated() =>
-            Differs(Path.Combine(payloadDir, "deSwitcher"), Paths.Home(Game))
-            || Differs(Path.Combine(payloadDir, "Compiler"), Path.Combine(Paths.Home(Game), "Compiler"))
-            || Differs(BootDll, Paths.BootDll(Game));
+            (!RunsFromGame && Differs(payloadDir, Paths.Home(Game)))
+            || Differs(Path.Combine(payloadDir, "Doorstop", "version.dll"), Paths.Proxy(Game))
+            || Hook.IsApplied(GameLocator.ManagedDir(Game));
 
         public static bool GameRunning()
         {

@@ -9,6 +9,32 @@ namespace DeSwitcher.Core
 
         public static bool Verify(byte[] data, string base64Signature) => Verify(data, base64Signature, PublicKeyXml);
 
+        public static bool VerifyModulus(byte[] data, string base64Signature, string modulusB64)
+        {
+            try
+            {
+                using (var rsa = RSA.Create())
+                {
+                    rsa.ImportParameters(new RSAParameters
+                    {
+                        Modulus = Convert.FromBase64String(modulusB64.Trim()),
+                        Exponent = new byte[] { 1, 0, 1 }
+                    });
+                    byte[] sig = Convert.FromBase64String(base64Signature.Trim());
+                    byte[] hash;
+                    using (var sha = SHA256.Create())
+                        hash = sha.ComputeHash(data);
+                    var deformatter = new RSAPKCS1SignatureDeformatter(rsa);
+                    deformatter.SetHashAlgorithm("SHA256");
+                    return deformatter.VerifySignature(hash, sig);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         internal static bool Verify(byte[] data, string base64Signature, string publicKeyXml)
         {
             try

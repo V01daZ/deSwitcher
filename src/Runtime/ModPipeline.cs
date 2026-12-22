@@ -9,6 +9,7 @@ namespace DeSwitcher.Runtime
     public sealed class PipelineResult
     {
         public bool Loaded;
+        public bool Compiled;
         public Assembly Assembly;
         public ModVerdict Verdict;
         public string Error;
@@ -32,28 +33,50 @@ namespace DeSwitcher.Runtime
 
             if (sources != null && sources.Length > 0)
             {
-                if (File.Exists(output))
+                assembly = ReadCached(output);
+                if (assembly == null)
                 {
-                    assembly = File.ReadAllBytes(output);
-                }
-                else
-                {
-                    var outcome = CompilerHost.Compile(assemblyName, sources, references, output, rewrites);
-                    if (!outcome.Ok)
+                    string failure = output + ".failed";
+                    string error = ReadFailure(failure);
+                    if (error == null)
                     {
-                        result.Error = string.Join("\n", outcome.Errors);
+                        var outcome = CompilerHost.Compile(assemblyName, sources, references, output, rewrites);
+                        if (outcome.Ok)
+                        {
+                            assembly = File.ReadAllBytes(output);
+                            result.Compiled = true;
+                        }
+                        else
+                        {
+                            error = string.Join("\n", outcome.Errors);
+                            if (outcome.SourceErrors)
+                                SaveFailure(failure, error);
+                        }
+                    }
+                    if (assembly == null)
+                    {
+                        result.Error = error;
                         result.Verdict = new ModVerdict { Status = ModStatus.Clean, Findings = new Finding[0], Hash = hash };
                         return result;
                     }
-                    assembly = File.ReadAllBytes(output);
+                    hash = SafeHash(modFolder);
                 }
-                hash = SafeHash(modFolder);
             }
 
             var findings = new List<Finding>(assembly != null ? CodeScanner.Scan(assembly) : new Finding[0]);
             if (!Guard.Lists.Catalog.Mods.ContainsKey(hash) && !Guard.State.TrustedHashes.Contains(hash))
                 findings.AddRange(SafeBundledScan(modFolder));
             result.Verdict = Verdict.Evaluate(hash, workshopId, modName, findings, Guard.Lists, Guard.State);
+
+            if (result.Verdict.MayLoad
+                && ModIntegrity.Check(modFolder, modName, hash, Guard.Lists) == IntegrityStatus.Tampered)
+                result.Verdict = new ModVerdict
+                {
+                    Status = ModStatus.Tampered,
+                    Hash = hash,
+                    Reason = "integrity",
+                    Findings = result.Verdict.Findings
+                };
 
             if (!result.Verdict.MayLoad)
             {
@@ -68,6 +91,44 @@ namespace DeSwitcher.Runtime
                 result.Loaded = true;
             }
             return result;
+        }
+
+        private static byte[] ReadCached(string file)
+        {
+            try
+            {
+                byte[] data = File.Exists(file) ? File.ReadAllBytes(file) : null;
+                return data != null && data.Length > 2 && data[0] == 'M' && data[1] == 'Z' ? data : null;
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Cached build not read: " + e.Message);
+                return null;
+            }
+        }
+
+        private static string ReadFailure(string file)
+        {
+            try
+            {
+                string text = File.Exists(file) ? File.ReadAllText(file) : null;
+                return string.IsNullOrWhiteSpace(text) ? null : text;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void SaveFailure(string file, string error)
+        {
+            try
+            {
+                File.WriteAllText(file, error);
+            }
+            catch
+            {
+            }
         }
 
         private static IReadOnlyList<Finding> SafeBundledScan(string folder)

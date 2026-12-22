@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Mono.Cecil;
 
 namespace DeSwitcher.Patcher.Logic
 {
@@ -11,16 +14,22 @@ namespace DeSwitcher.Patcher.Logic
 
     public static class ForeignPatches
     {
+        public const string DirtyId = "Assembly-CSharp.dll";
+        private const string OldBackup = "Assembly-CSharp.dll.safemode.bak";
+        private static readonly string[] PatchAssemblies = { "FastComp", "DeswitchCredit", "PpgModRuntimeBridge" };
+
         public static List<ForeignPatch> Detect(string game)
         {
             string managed = GameLocator.ManagedDir(game);
             var found = new List<ForeignPatch>();
 
-            AddIfAny(found, "old-ppgmodsrestore", managed,
-                "Assembly-CSharp.dll.safemode.bak", "FastComp.dll", "DeswitchCredit.dll");
+            AddIfAny(found, "old-ppgmodsrestore", managed, OldBackup, "FastComp.dll", "DeswitchCredit.dll");
 
             if (File.Exists(Path.Combine(managed, "PpgModRuntimeBridge.dll")))
                 AddIfAny(found, "flizan", managed, "PpgModRuntimeBridge.dll", "README.md", "LICENSE");
+
+            if (found.Count == 0 && MissingReferences(managed, Hook.OriginalGameDll(managed)).Count > 0)
+                found.Add(new ForeignPatch { Id = DirtyId, Files = new string[0] });
 
             return found;
         }
@@ -38,12 +47,36 @@ namespace DeSwitcher.Patcher.Logic
         public static void Clean(string game, ForeignPatch patch)
         {
             string managed = GameLocator.ManagedDir(game);
+            string dll = Path.Combine(managed, "Assembly-CSharp.dll");
+            string backup = Path.Combine(managed, OldBackup);
+            if (File.Exists(backup) && !Hook.IsApplied(managed) && IsForeignPatched(managed, dll) && !IsForeignPatched(managed, backup))
+                File.Copy(backup, dll, true);
+
+            if (IsForeignPatched(managed, Hook.OriginalGameDll(managed)))
+                return;
+
             foreach (string name in patch.Files)
             {
                 string path = Path.Combine(managed, name);
                 if (File.Exists(path))
                     File.Delete(path);
             }
+        }
+
+        private static bool IsForeignPatched(string managed, string dll) =>
+            References(dll).Any(r => PatchAssemblies.Contains(r)) || MissingReferences(managed, dll).Count > 0;
+
+        public static List<string> MissingReferences(string managed, string dll) =>
+            References(dll)
+                .Where(r => !r.StartsWith("deSwitcher.", StringComparison.Ordinal) && !File.Exists(Path.Combine(managed, r + ".dll")))
+                .ToList();
+
+        private static List<string> References(string dll)
+        {
+            if (!File.Exists(dll))
+                return new List<string>();
+            using (var asm = AssemblyDefinition.ReadAssembly(dll))
+                return asm.MainModule.AssemblyReferences.Select(r => r.Name).ToList();
         }
     }
 }

@@ -1,5 +1,6 @@
+using System;
 using System.Collections.Generic;
-using System.Globalization;
+using System.IO;
 
 namespace DeSwitcher.Patcher.Logic
 {
@@ -11,7 +12,40 @@ namespace DeSwitcher.Patcher.Logic
 
     public static class Loc
     {
-        public static Lang Current = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? Lang.Ru : Lang.En;
+        private static readonly string Saved = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "deSwitcher", "lang.txt");
+
+        public static Lang Current = Read(Saved);
+
+        public static Lang Read(string file)
+        {
+            try
+            {
+                return File.Exists(file) && File.ReadAllText(file).Trim() == "ru" ? Lang.Ru : Lang.En;
+            }
+            catch
+            {
+                return Lang.En;
+            }
+        }
+
+        public static void Save(string gameHome)
+        {
+            Write(Saved);
+            if (gameHome != null && Directory.Exists(gameHome))
+                Write(Path.Combine(gameHome, "lang.txt"));
+        }
+
+        private static void Write(string file)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(file));
+                File.WriteAllText(file, Current == Lang.Ru ? "ru" : "en");
+            }
+            catch
+            {
+            }
+        }
 
         private static readonly Dictionary<string, (string Ru, string En)> Table = new Dictionary<string, (string, string)>
         {
@@ -37,7 +71,7 @@ namespace DeSwitcher.Patcher.Logic
             ["scan.none"] = ("Модов не найдено", "No mods found"),
             ["scan.running"] = ("Проверяю моды…", "Checking mods…"),
             ["lastcheck"] = ("Последняя проверка", "Last check"),
-            ["remove.patch"] = ("Удалить патч", "Remove patch"),
+            ["remove.patch"] = ("Удалить deSwitcher из игры", "Remove deSwitcher from the game"),
             ["open.folder"] = ("Открыть папку игры", "Open game folder"),
             ["quarantine.restore"] = ("Вернуть", "Restore"),
             ["quarantine.delete"] = ("Удалить навсегда", "Delete forever"),

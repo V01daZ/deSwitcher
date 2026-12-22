@@ -7,9 +7,12 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="#0A0A0B" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="#161513" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
             <DockPanel LastChildFill="False" Margin="14,20,14,16">
-                <TextBlock DockPanel.Dock="Top" Text="deswitcher" Style="{StaticResource Wordmark}" FontSize="16" Margin="6,0,0,22"/>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,22">
+                    <Image Source="pack://application:,,,/Assets/switch.png" Width="21" Height="12" RenderOptions.BitmapScalingMode="NearestNeighbor" VerticalAlignment="Center"/>
+                    <TextBlock Text="deswitcher" Style="{StaticResource Wordmark}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
                 <StackPanel x:Name="Nav" DockPanel.Dock="Top"/>
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="6,0,0,0">
                     <Ellipse Width="8" Height="8" Fill="{StaticResource Green}" VerticalAlignment="Center"/>
@@ -38,12 +41,12 @@
             </Border>
 
             <Border Grid.Row="2" Margin="0,14,0,0" CornerRadius="8" Padding="12,9"
-                    Background="#121F23" BorderBrush="#2A4A52" BorderThickness="1"
+                    Background="#39301F" BorderBrush="#5A4626" BorderThickness="1"
                     Cursor="Hand" MouseLeftButtonUp="OnBanner">
                 <StackPanel Orientation="Horizontal">
-                    <Path Style="{StaticResource Icon}" Width="14" Height="14" Stroke="{StaticResource Cyan}" VerticalAlignment="Center"
+                    <Path Style="{StaticResource Icon}" Width="14" Height="14" Stroke="{StaticResource Amber}" VerticalAlignment="Center"
                           Data="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z M9 12 l2 2 4-4"/>
-                    <TextBlock x:Name="Banner" Margin="10,0,0,0" FontSize="11.5" Foreground="#CDEFF7" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="Banner" Margin="10,0,0,0" FontSize="11.5" Foreground="#ECE9E1" VerticalAlignment="Center"/>
                 </StackPanel>
             </Border>
         </Grid>

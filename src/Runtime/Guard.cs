@@ -28,8 +28,11 @@ namespace DeSwitcher.Runtime
         {
             lock (Gate)
             {
-                State.TrustedHashes.Add(hash);
-                State.Save(StateDir);
+                var next = new GuardState();
+                next.TrustedHashes.UnionWith(State.TrustedHashes);
+                next.TrustedHashes.Add(hash);
+                State = next;
+                next.Save(StateDir);
             }
         }
 

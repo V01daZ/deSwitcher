@@ -23,6 +23,7 @@ namespace DeSwitcher.Modes
         public string Folder;
         public bool Active;
         public bool FromWorkshop;
+        public string WorkshopItem;
         public string ThumbnailPath;
 
         public static CSharpModInfo Read(string folder)

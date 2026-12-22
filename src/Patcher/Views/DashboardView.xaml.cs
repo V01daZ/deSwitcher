@@ -171,11 +171,11 @@ namespace DeSwitcher.Patcher.Views
             Color fg, bg;
             switch (status)
             {
-                case ModStatus.Trusted: text = Loc.T("tag.trusted"); fg = Hex("#3DE0FF"); break;
-                case ModStatus.Suspicious: text = Loc.T("tag.suspicious"); fg = Hex("#FFB23D"); break;
-                case ModStatus.Dangerous: text = Loc.T("tag.dangerous"); fg = Hex("#FF3D5A"); break;
-                case ModStatus.Blocked: text = Loc.T("tag.blocked"); fg = Hex("#FF3D5A"); break;
-                default: text = Loc.T("tag.clean"); fg = Hex("#3DFF9A"); break;
+                case ModStatus.Trusted: text = Loc.T("tag.trusted"); fg = Hex("#8AB4F8"); break;
+                case ModStatus.Suspicious: text = Loc.T("tag.suspicious"); fg = Hex("#F1B84B"); break;
+                case ModStatus.Dangerous: text = Loc.T("tag.dangerous"); fg = Hex("#C0453A"); break;
+                case ModStatus.Blocked: text = Loc.T("tag.blocked"); fg = Hex("#C0453A"); break;
+                default: text = Loc.T("tag.clean"); fg = Hex("#6FCF8E"); break;
             }
             bg = Color.FromArgb(0x1A, fg.R, fg.G, fg.B);
             return new Border
@@ -190,7 +190,7 @@ namespace DeSwitcher.Patcher.Views
 
         private Border WithRule(UIElement content)
         {
-            return new Border { BorderBrush = Hex("#1B1B1E").ToBrush(), BorderThickness = new Thickness(0, 0, 0, 1), Child = content };
+            return new Border { BorderBrush = Hex("#2A2926").ToBrush(), BorderThickness = new Thickness(0, 0, 0, 1), Child = content };
         }
 
         private TextBlock Empty(string text) =>

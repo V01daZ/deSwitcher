@@ -4,15 +4,10 @@ namespace DeSwitcher.Patcher.Logic
 {
     public static class Payload
     {
-        public static void LayDown(string payloadDir, string game)
-        {
-            string src = Path.Combine(payloadDir, "deSwitcher");
-            string dst = Paths.Home(game);
-            CopyDir(src, dst, skipTop: "Quarantine");
-            CopyDir(Path.Combine(payloadDir, "Compiler"), Path.Combine(dst, "Compiler"), null);
-        }
+        public static void LayDown(string payloadDir, string game) =>
+            CopyDir(payloadDir, Paths.Home(game), skipTop: "Quarantine");
 
-        public static void Clear(string game)
+        public static void Clear(string game, bool runningFromHome)
         {
             string home = Paths.Home(game);
             string quarantine = Paths.Quarantine(game);
@@ -23,7 +18,14 @@ namespace DeSwitcher.Patcher.Logic
                     Directory.Delete(kept, true);
                 Directory.Move(quarantine, kept);
             }
-            if (Directory.Exists(home))
+            if (runningFromHome)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c ping -n 4 127.0.0.1 >nul & rmdir /s /q \"" + home + "\"")
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    WorkingDirectory = game
+                });
+            else if (Directory.Exists(home))
                 Directory.Delete(home, true);
         }
 

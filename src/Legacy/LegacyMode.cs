@@ -17,10 +17,10 @@ namespace DeSwitcher.Legacy
 
         public static void Apply(Harmony harmony, Assembly game)
         {
-            var loader = AccessTools.TypeByName("ModLoader");
+            var loader = GameTypes.Find("ModLoader");
             tryCompile = AccessTools.Method(loader, "TryCompileMod");
-            resultType = AccessTools.TypeByName("ModCompilationResult");
-            scriptType = AccessTools.TypeByName("ModScript");
+            resultType = GameTypes.Find("ModCompilationResult");
+            scriptType = GameTypes.Find("ModScript");
             tupleType = typeof(ValueTuple<,>).MakeGenericType(resultType, scriptType);
 
             harmony.Patch(AccessTools.Method(loader, "Compile"),
@@ -30,16 +30,16 @@ namespace DeSwitcher.Legacy
             if (loadModAt != null)
                 harmony.Patch(loadModAt, postfix: new HarmonyMethod(typeof(Entry), nameof(AfterLoadModAt)));
 
-            var manager = AccessTools.TypeByName("ModificationManager");
-            var invoke = AccessTools.Method(manager, "Invoke", new[] { typeof(string), AccessTools.TypeByName("ModMetaData") });
+            var manager = GameTypes.Find("ModificationManager");
+            var invoke = AccessTools.Method(manager, "Invoke", new[] { typeof(string), GameTypes.Find("ModMetaData") });
             if (invoke != null)
                 harmony.Patch(invoke, prefix: new HarmonyMethod(typeof(Entry), nameof(InvokePrefix)));
 
-            var entryUi = AccessTools.Method(AccessTools.TypeByName("ModEntryBehaviour"), "UpdateUi");
+            var entryUi = AccessTools.Method(GameTypes.Find("ModEntryBehaviour"), "UpdateUi");
             if (entryUi != null)
                 harmony.Patch(entryUi, postfix: new HarmonyMethod(typeof(Entry), nameof(AfterModEntryUi)));
 
-            var versionStart = AccessTools.Method(AccessTools.TypeByName("VersionDisplay"), "Start");
+            var versionStart = AccessTools.Method(GameTypes.Find("VersionDisplay"), "Start");
             if (versionStart != null)
                 harmony.Patch(versionStart, postfix: new HarmonyMethod(typeof(Entry), nameof(AfterVersionStart)));
 
@@ -183,7 +183,7 @@ namespace DeSwitcher.Legacy
                 __result = false;
                 return false;
             }
-            var loader = AccessTools.TypeByName("ModLoader");
+            var loader = GameTypes.Find("ModLoader");
             var assembly = AccessTools.Method(loader, "GetModAssembly").Invoke(null, new[] { metaData }) as Assembly;
             string entry = meta.Field("EntryPoint").GetValue() as string;
             __result = ModInvoker.Invoke(assembly, metaData, entry, methodName);

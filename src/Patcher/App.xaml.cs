@@ -46,7 +46,7 @@ namespace DeSwitcher.Patcher
         {
             try
             {
-                var ctx = new GameContext(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "payload"));
+                var ctx = new GameContext(AppDomain.CurrentDomain.BaseDirectory);
                 if (!ctx.Locate(game))
                     return 2;
                 if (op == "--install")

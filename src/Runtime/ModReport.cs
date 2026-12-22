@@ -1,0 +1,41 @@
+using System.Collections.Generic;
+using System.Linq;
+using DeSwitcher.Core;
+
+namespace DeSwitcher.Runtime
+{
+    public sealed class ModReportEntry
+    {
+        public string Name;
+        public string Folder;
+        public ModStatus Status;
+        public bool Loaded;
+        public bool Failed;
+        public bool Crashed;
+    }
+
+    public static class ModReport
+    {
+        private static readonly object Gate = new object();
+        private static readonly List<ModReportEntry> Entries = new List<ModReportEntry>();
+
+        public static int Done;
+        public static int Total;
+        public static volatile bool Busy;
+
+        public static void Add(string folder, string name, ModStatus status, bool loaded, bool failed, bool crashed = false)
+        {
+            lock (Gate)
+            {
+                Entries.RemoveAll(e => e.Folder == folder);
+                Entries.Add(new ModReportEntry { Folder = folder, Name = name, Status = status, Loaded = loaded, Failed = failed, Crashed = crashed });
+            }
+        }
+
+        public static List<ModReportEntry> Snapshot()
+        {
+            lock (Gate)
+                return Entries.OrderBy(e => e.Name).ToList();
+        }
+    }
+}

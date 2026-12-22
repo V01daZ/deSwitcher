@@ -7,7 +7,7 @@ namespace DeSwitcher.Runtime
 {
     public static class ModInvoker
     {
-        private static readonly Traverse ModApi = Traverse.Create(AccessTools.TypeByName("ModAPI"));
+        private static readonly Traverse ModApi = Traverse.Create(GameTypes.Find("ModAPI"));
 
         public static bool Invoke(Assembly assembly, object metaData, string entryPoint, string methodName)
         {
@@ -28,6 +28,8 @@ namespace DeSwitcher.Runtime
             }
             return true;
         }
+
+        public static bool InsideMod => ModApi.Field("metaDataIsValid").GetValue() is bool valid && valid;
 
         public static void WithMetadata(object metaData, Action action)
         {

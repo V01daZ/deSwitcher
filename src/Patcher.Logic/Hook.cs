@@ -51,12 +51,14 @@ namespace DeSwitcher.Patcher.Logic
             string backup = dll + ".deswitcher.bak";
             if (IsApplied(managedDir) && File.Exists(backup))
                 File.Copy(backup, dll, true);
+            if (File.Exists(backup) && !IsApplied(managedDir))
+                File.Delete(backup);
             string bootPath = Path.Combine(managedDir, "deSwitcher.Boot.dll");
             if (File.Exists(bootPath))
                 File.Delete(bootPath);
         }
 
-        private static byte[] Inject(byte[] gameDll, byte[] bootDll, string managedDir)
+        public static byte[] Inject(byte[] gameDll, byte[] bootDll, string managedDir)
         {
             using (var resolver = new DefaultAssemblyResolver())
             {

@@ -9,14 +9,18 @@ foreach ($p in "Boot", "Compiler", "Runtime", "Modes", "Legacy", "Shim", "Patche
 
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
 New-Item -ItemType Directory -Force $Out | Out-Null
-$payload = Join-Path $Out "payload"
-$homeDir = Join-Path $payload "deSwitcher"
-$comp = Join-Path $payload "Compiler"
+$homeDir = Join-Path $Out "deSwitcher"
+$comp = Join-Path $homeDir "Compiler"
 New-Item -ItemType Directory -Force $homeDir, $comp | Out-Null
 
-Copy-Item "$root\src\Patcher\bin\$cfg\net48\*" $Out -Recurse -Force
+Copy-Item "$root\src\Patcher\bin\$cfg\net48\*" $homeDir -Recurse -Force
 
-Copy-Item "$root\src\Boot\bin\$cfg\net472\deSwitcher.Boot.dll" $payload -Force
+Copy-Item "$root\src\Boot\bin\$cfg\net472\deSwitcher.Boot.dll" $homeDir -Force
+
+Copy-Item "$root\build\doorstop" (Join-Path $homeDir "Doorstop") -Recurse -Force
+Copy-Item "$root\build\sounds" (Join-Path $homeDir "Sounds") -Recurse -Force
+Copy-Item "$root\build\readme\*" $Out -Force
+Copy-Item "$root\build\doorstop\version.dll", "$root\build\doorstop\doorstop_config.ini" $Out -Force
 
 $runtime = "$root\src\Modes\bin\$cfg\net472"
 foreach ($f in "deSwitcher.Runtime.dll", "deSwitcher.Core.dll", "deSwitcher.Modes.dll", "deSwitcher.Shim.dll", "0Harmony.dll", "Mono.Cecil.dll", "Mono.Cecil.Rocks.dll", "Mono.Cecil.Mdb.dll", "Mono.Cecil.Pdb.dll") {
@@ -26,5 +30,23 @@ foreach ($f in "deSwitcher.Runtime.dll", "deSwitcher.Core.dll", "deSwitcher.Mode
 Copy-Item "$root\src\Legacy\bin\$cfg\net472\deSwitcher.Legacy.dll" $homeDir -Force
 
 Copy-Item "$root\src\Compiler\bin\$cfg\net48\*" $comp -Recurse -Force
+Remove-Item (Join-Path $comp "profile") -Recurse -Force -ErrorAction SilentlyContinue
 
-Write-Output "packed to $Out"
+Get-ChildItem $Out -Recurse -Filter *.pdb | Remove-Item -Force
+[xml]$props = Get-Content -Raw "$root\Directory.Build.props"
+$version = $props.Project.PropertyGroup.Version
+[IO.File]::WriteAllText((Join-Path $homeDir "version.txt"), $version)
+
+$pkg = Join-Path $root "out-workshop"
+if (Test-Path $pkg) { Remove-Item $pkg -Recurse -Force }
+$upd = Join-Path $pkg "deSwitcher"
+New-Item -ItemType Directory -Force $upd | Out-Null
+Copy-Item "$homeDir\*" $upd -Recurse -Force
+$base = (Resolve-Path $upd).Path.Length + 1
+$list = @("deSwitcher update $version")
+foreach ($f in Get-ChildItem $upd -Recurse -File | Where-Object { $_.Name -ne "version.txt" } | Sort-Object FullName) {
+    $list += (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + " " + $f.FullName.Substring($base).Replace("\", "/")
+}
+[IO.File]::WriteAllText((Join-Path $upd "files.txt"), ($list -join "`n") + "`n")
+
+Write-Output "packed $version to $Out and $pkg"

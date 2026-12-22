@@ -19,23 +19,24 @@ namespace DeSwitcher.Modes
         {
             loader = new CSharpModLoader(game);
 
-            WireCompat();
+            try
+            {
+                WireCompat();
+            }
+            catch (Exception e)
+            {
+                Bootstrap.MarkBroken("spawn events", e);
+            }
 
-            var loadStep = AccessTools.TypeByName("ModLoadStep");
-            harmony.Patch(AccessTools.Method(loadStep, "Load"),
-                prefix: new HarmonyMethod(typeof(RegistryMode), nameof(BeforeLoadStep)));
+            TryPatch(harmony, "ModLoadStep", "Load", prefix: nameof(BeforeLoadStep));
+            TryPatch(harmony, "CatalogBehaviour", "Populate", postfix: nameof(AfterPopulate));
+            TryPatch(harmony, "CatalogBehaviour", "PerformInstantiation", postfix: nameof(AfterInstantiate));
+            TryPatch(harmony, "ObjectState", "CreateNew", postfix: nameof(AfterCreateNew));
+            TryPatchTiles(harmony, "CreateItemButtons", nameof(AfterItemButtons));
+            TryPatchTiles(harmony, "set_SelectedCategory", nameof(AfterCategory));
+            TryPatchTiles(harmony, "SetFilter", nameof(AfterFilter));
 
-            var catalog = AccessTools.TypeByName("CatalogBehaviour");
-            harmony.Patch(AccessTools.Method(catalog, "Populate"),
-                postfix: new HarmonyMethod(typeof(RegistryMode), nameof(AfterPopulate)));
-
-            var perfInst = AccessTools.Method(catalog, "PerformInstantiation");
-            if (perfInst != null)
-                harmony.Patch(perfInst, postfix: new HarmonyMethod(typeof(RegistryMode), nameof(AfterInstantiate)));
-
-            var createNew = AccessTools.Method(AccessTools.TypeByName("ObjectState"), "CreateNew");
-            if (createNew != null)
-                harmony.Patch(createNew, postfix: new HarmonyMethod(typeof(RegistryMode), nameof(AfterCreateNew)));
+            GameFixes.Apply(harmony, loader.GameMetaForAssembly);
 
             ModLoaderRegistry.AddLoader(loader);
             Log.Info("CSharpModLoader registered");
@@ -44,54 +45,199 @@ namespace DeSwitcher.Modes
             Preload();
         }
 
-        internal static int PreloadDone;
-        internal static int PreloadTotal;
-        internal static volatile bool Preloading;
         private static bool preloadStarted;
+
+        private static void TryPatchTiles(Harmony harmony, string method, string postfix)
+        {
+            try
+            {
+                harmony.Patch(AccessTools.Method(typeof(CatalogBehaviour), method), postfix: new HarmonyMethod(typeof(RegistryMode), postfix));
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Link tiles are off: " + e.Message);
+            }
+        }
+
+        private static void Tiles(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Link tiles failed: " + e.Message);
+            }
+        }
+
+        public static void AfterItemButtons(CatalogBehaviour __instance) => Tiles(() => LinkTiles.Create(__instance));
+
+        public static void AfterCategory(CatalogBehaviour __instance) => Tiles(() => LinkTiles.ShowFor(__instance));
+
+        public static void AfterFilter(string filter) => Tiles(() => LinkTiles.Filter(filter));
+
+        private static void TryPatch(Harmony harmony, string type, string method, string prefix = null, string postfix = null)
+        {
+            try
+            {
+                var target = AccessTools.Method(GameTypes.Find(type), method);
+                if (target == null)
+                    throw new MissingMethodException(type, method);
+                harmony.Patch(target,
+                    prefix: prefix == null ? null : new HarmonyMethod(typeof(RegistryMode), prefix),
+                    postfix: postfix == null ? null : new HarmonyMethod(typeof(RegistryMode), postfix));
+            }
+            catch (Exception e)
+            {
+                Bootstrap.MarkBroken(type + "." + method, e);
+            }
+        }
 
         internal static int LoadedCount => loader != null ? loader.Loaded.Count() : 0;
 
         private static void Preload()
         {
             var dir = new DirectoryInfo("./Mods");
-            if (!dir.Exists)
-                return;
-            var folders = DeSwitcher.Core.SafeDir.EnumerateFiles(dir.FullName, "mod.json")
-                .Select(Path.GetDirectoryName)
-                .Where(d => d.IndexOf(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal) < 0
-                    && !d.EndsWith(Path.DirectorySeparatorChar + "bin", StringComparison.Ordinal))
-                .OrderBy(d => d, StringComparer.OrdinalIgnoreCase)
-                .Select(d => new DirectoryInfo(d))
-                .ToList();
-            preloadStarted = true;
-            if (folders.Count == 0)
+            var jobs = new List<PreloadJob>();
+            if (dir.Exists)
             {
-                Log.Info("Preload: no mod.json found in " + dir.FullName);
+                try
+                {
+                    ModUpdates.InstallReady(dir.FullName);
+                }
+                catch (Exception e)
+                {
+                    Log.Warn("Mod updates not installed: " + e.Message);
+                }
+                var local = DeSwitcher.Core.SafeDir.EnumerateFiles(dir.FullName, "mod.json")
+                    .Select(Path.GetDirectoryName)
+                    .Where(d => d.IndexOf(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal) < 0
+                        && !d.EndsWith(Path.DirectorySeparatorChar + "bin", StringComparison.Ordinal))
+                    .OrderBy(d => d, StringComparer.OrdinalIgnoreCase)
+                    .Select(d => new DirectoryInfo(d));
+                var source = Source(dir);
+                jobs.AddRange(local.Select(d => new PreloadJob { Source = source, Folder = d }));
+            }
+            jobs.AddRange(WorkshopJobs(jobs));
+            preloadStarted = true;
+            if (jobs.Count == 0)
+            {
+                Log.Info("Preload: no mods found");
                 return;
             }
-            var source = new ModFolderSource(dir);
-            PreloadTotal = folders.Count;
-            Preloading = true;
-            new Thread(() =>
+            ModReport.Total = jobs.Count;
+            ModReport.Busy = true;
+            int workers = Math.Min(jobs.Count, CompilerHost.Workers);
+            var prepared = new CSharpModLoader.PreparedMod[jobs.Count];
+            var finished = new bool[jobs.Count];
+            int next = -1;
+            int committed = 0;
+            int built = 0;
+            int running = workers;
+            var gate = new object();
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (int w = 0; w < workers; w++)
             {
-                foreach (var folder in folders)
+                new Thread(() =>
                 {
-                    try
+                    int i;
+                    while ((i = Interlocked.Increment(ref next)) < jobs.Count)
                     {
-                        loader.TryLoadAsync(source, folder).Wait();
+                        CSharpModLoader.PreparedMod result = null;
+                        try
+                        {
+                            result = loader.Prepare(jobs[i].Source, jobs[i].Folder, jobs[i].WorkshopItem);
+                        }
+                        catch (Exception e)
+                        {
+                            Log.Error("Preload " + jobs[i].Folder.Name + " failed: " + e);
+                        }
+                        lock (gate)
+                        {
+                            prepared[i] = result;
+                            finished[i] = true;
+                            while (committed < jobs.Count && finished[committed])
+                            {
+                                try
+                                {
+                                    if (prepared[committed] != null)
+                                    {
+                                        built += prepared[committed].Compiled ? 1 : 0;
+                                        loader.Commit(prepared[committed]);
+                                    }
+                                }
+                                catch (Exception e)
+                                {
+                                    Log.Error("Preload " + jobs[committed].Folder.Name + " failed: " + e);
+                                }
+                                prepared[committed] = null;
+                                committed++;
+                                Interlocked.Increment(ref ModReport.Done);
+                            }
+                        }
                     }
-                    catch (Exception e)
+                    if (Interlocked.Decrement(ref running) == 0)
                     {
-                        Log.Error("Preload " + folder.Name + " failed: " + e);
+                        CompilerHost.Stop();
+                        ModUpdates.CheckInBackground(loader.Loaded.Where(m => m.Info.WorkshopItem == null)
+                            .Select(m => new KeyValuePair<string, string>(m.Info.Folder, m.Info.Name)).ToList());
+                        ModReport.Busy = false;
+                        Log.Info("Preloaded " + jobs.Count + " mods in " + watch.Elapsed.TotalSeconds.ToString("0.0") + " s on " + workers + " threads, " + built + " compiled");
                     }
-                    Interlocked.Increment(ref PreloadDone);
-                }
-                Preloading = false;
-                Log.Info("Preloaded " + folders.Count + " mods");
-            }) { IsBackground = true }.Start();
+                }) { IsBackground = true }.Start();
+            }
         }
 
-        private static readonly FieldInfo catalogMain = AccessTools.Field(AccessTools.TypeByName("CatalogBehaviour"), "Main");
+        private static ModFolderSource Source(DirectoryInfo dir)
+        {
+            var source = new ModFolderSource(dir);
+            source.Dispose();
+            return source;
+        }
+
+        private sealed class PreloadJob
+        {
+            public IModSource Source;
+            public DirectoryInfo Folder;
+            public string WorkshopItem;
+        }
+
+        private static IEnumerable<PreloadJob> WorkshopJobs(List<PreloadJob> local)
+        {
+            var found = new List<PreloadJob>();
+            try
+            {
+                string gameDir = Path.GetFullPath(".");
+                var items = WorkshopFolders.Installed(gameDir);
+                if (items.Count == 0)
+                    return found;
+                var names = new HashSet<string>(local.Select(j => Title(CSharpModInfo.Read(j.Folder.FullName))).Where(n => n != null), StringComparer.OrdinalIgnoreCase);
+                var source = Source(new DirectoryInfo(WorkshopFolders.ContentDir(gameDir)));
+                foreach (var item in items)
+                {
+                    var info = CSharpModInfo.Read(item.Value.FullName);
+                    if (info == null)
+                        continue;
+                    if (names.Contains(Title(info)))
+                    {
+                        Log.Info("Workshop " + item.Key + " (" + info.Name + ") skipped: the same mod is in the Mods folder");
+                        continue;
+                    }
+                    found.Add(new PreloadJob { Source = source, Folder = item.Value, WorkshopItem = item.Key });
+                }
+                Log.Info("Workshop: " + found.Count + " C# mods");
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Workshop mods not read: " + e.Message);
+            }
+            return found;
+        }
+
+        private static string Title(CSharpModInfo info) => info == null ? null : info.Name.Trim() + "\n" + string.Join(",", info.Authors).Trim();
+
+        private static readonly FieldInfo catalogMain = AccessTools.Field(GameTypes.Find("CatalogBehaviour"), "Main");
 
         private static object CatalogMain() => catalogMain?.GetValue(null);
 
@@ -100,20 +246,77 @@ namespace DeSwitcher.Modes
             if (loader == null)
                 return;
             MirrorLegacy();
-            foreach (var lm in loader.Loaded.Where(m => m.Info.Active && m.Assembly != null && !m.OnLoadTried).ToList())
+            foreach (var lm in loader.Loaded)
             {
+                if (!lm.Info.Active || lm.Assembly == null || lm.OnLoadTried)
+                    continue;
                 lm.OnLoadTried = true;
                 loader.InvokeOnLoad(lm);
             }
             var main = CatalogMain() as UnityEngine.Object;
             if (main == null)
                 return;
-            foreach (var lm in loader.Loaded.Where(m => m.Info.Active && m.Assembly != null && !m.MainDone).ToList())
+            foreach (var lm in loader.Loaded)
             {
+                if (!lm.Info.Active || lm.Assembly == null || lm.MainDone)
+                    continue;
                 loader.InvokeOnLoad(lm);
                 loader.InvokeMain(lm);
                 lm.MainDone = true;
+                lateMods |= ReferenceEquals(populated, main);
             }
+            if (lateMods && (!ModReport.Busy || Time.unscaledTime - lastLateRefresh > 3f))
+            {
+                lateMods = false;
+                lastLateRefresh = Time.unscaledTime;
+                AddLateItems(main);
+            }
+        }
+
+        private static object populated;
+        private static bool lateMods;
+        private static float lastLateRefresh;
+        private static readonly HashSet<object> applied = new HashSet<object>();
+        private static readonly HashSet<Type> startedScripts = new HashSet<Type>();
+
+        private static void AddLateItems(UnityEngine.Object main)
+        {
+            try
+            {
+                int categories = CategoryCount(main);
+                int added = ApplyModifications();
+                InstantiateBackgroundScripts();
+                if (categories != builtCategories)
+                    RebuildCategories(main);
+                if (added > 0)
+                    AccessTools.Method(main.GetType(), "CreateItemButtons")?.Invoke(main, null);
+                Log.Info("Added " + added + " items of mods that finished loading after the map opened");
+            }
+            catch (Exception e)
+            {
+                Log.Error("Late items failed: " + (e.InnerException ?? e));
+            }
+        }
+
+        private static int builtCategories;
+
+        private static int CategoryCount(object main) =>
+            Traverse.Create(main).Property("ExtraCategoryCount").GetValue() is int count ? count : 0;
+
+        private static void RebuildCategories(UnityEngine.Object main)
+        {
+            var container = Traverse.Create(main).Field("CategoryContainer").GetValue() as Transform;
+            var create = AccessTools.Method(main.GetType(), "CreateCategoryButtons");
+            if (container == null || create == null)
+                return;
+            foreach (var dropdown in container.GetComponentsInChildren<CatalogDropdownBehaviour>(true))
+                foreach (var extra in dropdown.CategoryContainers)
+                    if (extra != null)
+                        UnityEngine.Object.Destroy(extra);
+            foreach (var child in container.Cast<Transform>().ToList())
+                UnityEngine.Object.Destroy(child.gameObject);
+            create.Invoke(main, null);
+            builtCategories = CategoryCount(main);
         }
 
         private static MethodInfo legacyListChange;
@@ -125,6 +328,7 @@ namespace DeSwitcher.Modes
             bool changed = false;
             foreach (var lm in loader.Loaded)
             {
+                CSharpModLoader.EnsureMeta(lm);
                 var meta = lm.GameMeta as ModMetaData;
                 if (meta == null)
                     continue;
@@ -172,12 +376,12 @@ namespace DeSwitcher.Modes
             }
         }
 
-        private static readonly bool gameRaisesSpawned = AccessTools.TypeByName("ModEvents") != null;
-        private static readonly Type spawnArgsType = AccessTools.TypeByName("UserSpawnEventArgs");
-        private static readonly FieldInfo shouldRemove = AccessTools.Field(AccessTools.TypeByName("CatalogBehaviour"), "ShouldRemoveToRemoveWhenModded");
+        private static readonly bool gameRaisesSpawned = GameTypes.Find("ModEvents") != null;
+        private static readonly Type spawnArgsType = GameTypes.Find("UserSpawnEventArgs");
+        private static readonly FieldInfo shouldRemove = AccessTools.Field(GameTypes.Find("CatalogBehaviour"), "ShouldRemoveToRemoveWhenModded");
 
-        private static readonly MethodInfo invokeBeforeSpawned = AccessTools.Method(AccessTools.TypeByName("ModAPI"), "InvokeBeforeItemSpawned");
-        private static readonly MethodInfo invokeSpawned = AccessTools.Method(AccessTools.TypeByName("ModAPI"), "InvokeItemSpawned");
+        private static readonly MethodInfo invokeBeforeSpawned = AccessTools.Method(GameTypes.Find("ModAPI"), "InvokeBeforeItemSpawned");
+        private static readonly MethodInfo invokeSpawned = AccessTools.Method(GameTypes.Find("ModAPI"), "InvokeItemSpawned");
 
         private static void RaiseSpawnEvent(MethodInfo invoke, object asset, GameObject instance)
         {
@@ -203,22 +407,28 @@ namespace DeSwitcher.Modes
             yield break;
         }
 
-        private static readonly MethodInfo resetMain = AccessTools.Method(AccessTools.TypeByName("ModificationManager"), "InvokeMain");
+        private static readonly MethodInfo resetMain = AccessTools.Method(GameTypes.Find("ModificationManager"), "InvokeMain");
 
         private static void AfterPopulate()
         {
             try
             {
                 resetMain?.Invoke(null, null);
-                Traverse.Create(AccessTools.TypeByName("ModAPI")).Property("Draw").SetValue(Traverse.Create(AccessTools.TypeByName("ModdingApi")).Property("Draw").GetValue());
+                Traverse.Create(GameTypes.Find("ModAPI")).Property("Draw").SetValue(Traverse.Create(GameTypes.Find("ModdingApi")).Property("Draw").GetValue());
+                applied.Clear();
+                startedScripts.Clear();
+                lateMods = false;
                 foreach (var lm in loader.Loaded.Where(m => m.Info.Active && m.Assembly != null))
                 {
+                    CSharpModLoader.EnsureMeta(lm);
                     loader.InvokeOnLoad(lm);
                     loader.InvokeMain(lm);
                     lm.MainDone = true;
                 }
                 ApplyModifications();
                 InstantiateBackgroundScripts();
+                builtCategories = CategoryCount(CatalogMain());
+                populated = CatalogMain();
             }
             catch (Exception e)
             {
@@ -242,19 +452,22 @@ namespace DeSwitcher.Modes
             }
         }
 
-        private static void ApplyModifications()
+        private static int ApplyModifications()
         {
-            var manager = AccessTools.TypeByName("ModificationManager");
+            int added = 0;
+            var manager = GameTypes.Find("ModificationManager");
             var modifications = Traverse.Create(manager).Field("Modifications").GetValue() as IDictionary;
             if (modifications == null)
-                return;
-            var catalog = AccessTools.TypeByName("CatalogBehaviour");
+                return added;
+            var catalog = GameTypes.Find("CatalogBehaviour");
             object main = Traverse.Create(catalog).Field("Main").GetValue();
             var apply = AccessTools.Method(catalog, "ApplyModification");
 
             foreach (DictionaryEntry pair in modifications)
             {
                 object mod = pair.Key;
+                if (!applied.Add(mod))
+                    continue;
                 object gameMeta = pair.Value;
                 object info = loader.InfoForGameMeta(gameMeta);
                 if (info == null)
@@ -263,22 +476,26 @@ namespace DeSwitcher.Modes
                 {
                     object original = Traverse.Create(mod).Field("OriginalItem").GetValue();
                     ModInvoker.WithMetadata(gameMeta, () => apply.Invoke(main, new[] { mod, info, original }));
+                    added++;
                 }
                 catch (Exception e)
                 {
                     Log.Error("ApplyModification failed: " + e);
                 }
             }
+            return added;
         }
 
         private static void InstantiateBackgroundScripts()
         {
-            var manager = AccessTools.TypeByName("ModificationManager");
+            var manager = GameTypes.Find("ModificationManager");
             var scripts = Traverse.Create(manager).Field("BackgroundScripts").GetValue() as IEnumerable;
             if (scripts == null)
                 return;
-            foreach (Type type in scripts.Cast<Type>())
+            foreach (Type type in scripts.Cast<Type>().ToList())
             {
+                if (!startedScripts.Add(type))
+                    continue;
                 try
                 {
                     new GameObject("Background script: " + type.Name, type);
@@ -292,7 +509,7 @@ namespace DeSwitcher.Modes
 
         private static void WireCompat()
         {
-            var compat = AccessTools.TypeByName("DeSwitcherCompat");
+            var compat = GameTypes.Find("DeSwitcherCompat");
             if (compat == null)
                 return;
             var before = Delegate.CreateDelegate(AccessTools.Field(compat, "BeforeSpawn").FieldType,
@@ -305,8 +522,18 @@ namespace DeSwitcher.Modes
 
         public static void PerformBeforeSpawn(object asset, GameObject instance)
         {
+            RestoreLayout(asset, instance);
             PerformSpawn("beforeSpawnByAsset", asset, instance);
             RaiseSpawnEvent(invokeBeforeSpawned, asset, instance);
+        }
+
+        private static void RestoreLayout(object asset, GameObject instance)
+        {
+            if (!(asset is SpawnableAsset spawnable) || instance == null)
+                return;
+            object info = Traverse.Create(spawnable).Field("RelevantModMetadata").GetValue();
+            if (info != null)
+                GameFixes.RestoreLayout(spawnable, loader.GameMetaForInfo(info) as ModMetaData, instance);
         }
 
         public static void PerformAfterSpawn(object asset, GameObject instance) => AfterSpawn(asset, instance, true);
@@ -353,7 +580,6 @@ namespace DeSwitcher.Modes
 
         private int announced;
         private float lastAnnounce;
-        private GUIStyle style;
 
         private float nextDrive;
 
@@ -365,22 +591,12 @@ namespace DeSwitcher.Modes
                 RegistryMode.DriveInit();
             }
             int count = RegistryMode.LoadedCount;
-            if (count != announced && (!RegistryMode.Preloading || Time.unscaledTime - lastAnnounce > 1f))
+            if (count != announced && (!ModReport.Busy || Time.unscaledTime - lastAnnounce > 1f))
             {
                 announced = count;
                 lastAnnounce = Time.unscaledTime;
                 ModLoaderRegistry.OnModLoaded.Invoke();
             }
-        }
-
-        private void OnGUI()
-        {
-            if (!RegistryMode.Preloading)
-                return;
-            if (style == null)
-                style = new GUIStyle(GUI.skin.label) { fontSize = 14, normal = { textColor = new Color(0.24f, 0.88f, 1f) } };
-            GUI.Label(new Rect(12, Screen.height - 34, 600, 24),
-                "deSwitcher: " + (Application.systemLanguage == SystemLanguage.Russian ?"загрузка модов " : "loading mods ") + RegistryMode.PreloadDone + " / " + RegistryMode.PreloadTotal, style);
         }
     }
 }

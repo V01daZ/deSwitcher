@@ -17,6 +17,8 @@ namespace DeSwitcher.Modes
         public Assembly Assembly;
         public Mod Mod;
         public object GameMeta;
+        public bool MetaTried;
+        public string Hash;
         public bool Initialised;
         public bool MainDone;
         public bool OnLoadTried;
@@ -49,15 +51,48 @@ namespace DeSwitcher.Modes
 
         public Task<bool> TryLoadAsync(IModSource source, DirectoryInfo directory)
         {
+            var prepared = Prepare(source, directory, null);
+            if (prepared == null)
+                return Task.FromResult(false);
+            Commit(prepared);
+            return Task.FromResult(true);
+        }
+
+        internal sealed class PreparedMod
+        {
+            public LoadedMod Mod;
+            public Action Report;
+            public bool Compiled;
+        }
+
+        internal PreparedMod Prepare(IModSource source, DirectoryInfo directory, string workshopItem)
+        {
             var info = CSharpModInfo.Read(directory.FullName);
             if (info == null)
-                return Task.FromResult(false);
+                return null;
+            info.WorkshopItem = workshopItem;
 
             if (all.Any(m => string.Equals(m.Info.Folder, info.Folder, StringComparison.OrdinalIgnoreCase)))
-                return Task.FromResult(false);
+                return null;
 
             if (info.FromWorkshop)
-                return Task.FromResult(false);
+                return null;
+
+            if (CrashGuard.ShouldSkip(info.Name))
+            {
+                var skipped = new Mod(info, this, source, new FileInfo(Path.Combine(info.Folder, "mod.json")));
+                skipped.Errors = new[] { "Skipped by deSwitcher: this mod closed the game twice in a row" };
+                info.Active = false;
+                return new PreparedMod
+                {
+                    Mod = new LoadedMod { Info = info, Assembly = null, Mod = skipped },
+                    Report = () =>
+                    {
+                        ModReport.Add(info.Folder, info.Name, DeSwitcher.Core.ModStatus.Clean, false, true, true);
+                        Log.Warn("Skipped " + info.Name + ": crashed the game twice");
+                    }
+                };
+            }
 
             string[] sources = DeSwitcher.Core.SafeDir.ScriptEntries(info.Scripts)
                 .Select(s => DeSwitcher.Core.SafeDir.ResolveScript(info.Folder, s))
@@ -68,12 +103,15 @@ namespace DeSwitcher.Modes
                 var bad = new Mod(info, this, source, new FileInfo(Path.Combine(info.Folder, "mod.json")));
                 bad.Errors = new[] { "Scripts point outside the mod folder" };
                 info.Active = false;
-                Add(new LoadedMod { Info = info, Assembly = null, Mod = bad });
-                return Task.FromResult(true);
+                return new PreparedMod
+                {
+                    Mod = new LoadedMod { Info = info, Assembly = null, Mod = bad },
+                    Report = () => ModReport.Add(info.Folder, info.Name, DeSwitcher.Core.ModStatus.Dangerous, false, true)
+                };
             }
 
             var result = ModPipeline.Process(info.Folder, sources, info.AssemblyName ?? info.Name,
-                info.Identifier, info.Name, info.FromWorkshop, references, rewrites);
+                info.WorkshopItem ?? info.Identifier, info.Name, info.FromWorkshop, references, rewrites);
 
             var mod = new Mod(info, this, source, new FileInfo(Path.Combine(info.Folder, "mod.json")));
             if (result.Verdict != null && !result.Verdict.MayLoad)
@@ -87,10 +125,39 @@ namespace DeSwitcher.Modes
                 info.Active = false;
             }
 
-            object gameMeta = result.Assembly != null ? BuildGameMeta(Path.Combine(info.Folder, "mod.json"), info.Active) : null;
-            Add(new LoadedMod { Info = info, Assembly = result.Assembly, Mod = mod, GameMeta = gameMeta });
-            Log.Info("Loaded mod " + info.Name + " -> " + (result.Verdict != null ? result.Verdict.Status.ToString() : "error"));
-            return Task.FromResult(true);
+            return new PreparedMod
+            {
+                Mod = new LoadedMod { Info = info, Assembly = result.Assembly, Mod = mod, Hash = result.Verdict?.Hash },
+                Compiled = result.Compiled,
+                Report = () =>
+                {
+                    Log.Info("Loaded mod " + info.Name + (info.WorkshopItem != null ? " (Workshop " + info.WorkshopItem + ")" : "")
+                        + " -> " + (result.Verdict != null ? result.Verdict.Status.ToString() : "error"));
+                    ModReport.Add(info.Folder, info.Name, result.Verdict != null ? result.Verdict.Status : DeSwitcher.Core.ModStatus.Clean,
+                        result.Assembly != null, result.Assembly == null && (result.Verdict == null || result.Verdict.MayLoad));
+                }
+            };
+        }
+
+        internal void Commit(PreparedMod prepared)
+        {
+            var lm = prepared.Mod;
+            var twin = lm.Assembly == null || lm.Hash == null ? null : all.FirstOrDefault(m => m.Assembly != null && m.Hash == lm.Hash);
+            if (twin != null && (twin.Info.Active || !lm.Info.Active))
+            {
+                Log.Warn("Skipped " + lm.Info.Folder + ": the same mod is already loaded from " + twin.Info.Folder);
+                return;
+            }
+            Add(lm);
+            prepared.Report?.Invoke();
+        }
+
+        internal static void EnsureMeta(LoadedMod lm)
+        {
+            if (lm.MetaTried || lm.Assembly == null)
+                return;
+            lm.MetaTried = true;
+            lm.GameMeta = BuildGameMeta(Path.Combine(lm.Info.Folder, "mod.json"), lm.Info.Active);
         }
 
         private void Add(LoadedMod lm)
@@ -257,18 +324,22 @@ namespace DeSwitcher.Modes
         {
             if (lm.Assembly == null || lm.GameMeta == null || lm.Initialised || !lm.Info.Active)
                 return;
-            if (ModInvoker.Invoke(lm.Assembly, lm.GameMeta, lm.Info.EntryPoint, "OnLoad"))
-                lm.Initialised = true;
+            CrashGuard.Run(lm.Info.Name, () =>
+            {
+                if (ModInvoker.Invoke(lm.Assembly, lm.GameMeta, lm.Info.EntryPoint, "OnLoad"))
+                    lm.Initialised = true;
+            });
         }
 
         public void InvokeMain(LoadedMod lm)
         {
             if (lm.Assembly == null || lm.GameMeta == null || !lm.Info.Active)
                 return;
-            ModInvoker.Invoke(lm.Assembly, lm.GameMeta, lm.Info.EntryPoint, "Main");
+            CrashGuard.Run(lm.Info.Name, () => ModInvoker.Invoke(lm.Assembly, lm.GameMeta, lm.Info.EntryPoint, "Main"));
+            CrashGuard.Passed(lm.Info.Name);
         }
 
-        private static readonly MethodInfo loadMetaMethod = AccessTools.Method(AccessTools.TypeByName("ModLoader"), "LoadModAt");
+        private static readonly MethodInfo loadMetaMethod = AccessTools.Method(GameTypes.Find("ModLoader"), "LoadModAt");
 
         private static object BuildGameMeta(string metaPath, bool active)
         {
@@ -295,6 +366,8 @@ namespace DeSwitcher.Modes
         private LoadedMod Find(Mod mod) => all.FirstOrDefault(m => m.Mod == mod);
 
         public object InfoForGameMeta(object gameMeta) => all.FirstOrDefault(m => ReferenceEquals(m.GameMeta, gameMeta))?.Info;
+
+        public object GameMetaForAssembly(Assembly assembly) => all.FirstOrDefault(m => m.Assembly == assembly)?.GameMeta;
 
         public object GameMetaForInfo(object info) => all.FirstOrDefault(m => ReferenceEquals(m.Info, info))?.GameMeta;
     }

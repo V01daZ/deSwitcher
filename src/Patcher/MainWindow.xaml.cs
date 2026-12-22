@@ -21,7 +21,7 @@ namespace DeSwitcher.Patcher
             InitializeComponent();
             VersionLabel.Text = App.VersionText;
             UpdateLang();
-            game = new GameContext(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "payload"));
+            game = new GameContext(AppDomain.CurrentDomain.BaseDirectory);
             bool found = game.Locate();
             if (found && game.Installed && game.PayloadOutdated())
                 DoPatchOp("--install");
@@ -226,8 +226,14 @@ namespace DeSwitcher.Patcher
 
         private void OnRemovePatch()
         {
+            bool fromGame = game.RunsFromGame;
             if (!DoPatchOp("--remove"))
                 return;
+            if (fromGame)
+            {
+                Application.Current.Shutdown();
+                return;
+            }
             scans = new List<ModScan>();
             ShowHome(true);
         }
@@ -244,11 +250,20 @@ namespace DeSwitcher.Patcher
             Root.Children.Add(view);
         }
 
-        private void UpdateLang() => LangText.Text = Loc.Current == Lang.Ru ? "RU|en" : "ru|EN";
+        private void UpdateLang()
+        {
+            var on = (System.Windows.Media.Brush)FindResource("Amber");
+            var off = (System.Windows.Media.Brush)FindResource("Dim");
+            LangText.Inlines.Clear();
+            LangText.Inlines.Add(new System.Windows.Documents.Run("EN") { Foreground = Loc.Current == Lang.En ? on : off });
+            LangText.Inlines.Add(new System.Windows.Documents.Run(" | ") { Foreground = off });
+            LangText.Inlines.Add(new System.Windows.Documents.Run("RU") { Foreground = Loc.Current == Lang.Ru ? on : off });
+        }
 
         private void OnToggleLang(object sender, RoutedEventArgs e)
         {
             Loc.Current = Loc.Current == Lang.Ru ? Lang.En : Lang.Ru;
+            Loc.Save(game.Game == null ? null : Paths.Home(game.Game));
             UpdateLang();
             if (Root.Children.Count > 0 && Root.Children[0] is HomeView)
                 ShowHome(game.Game != null);

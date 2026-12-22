@@ -24,7 +24,9 @@ namespace DeSwitcher.Boot
             {
                 var runtime = Assembly.LoadFrom(Path.Combine(HomeDir, "deSwitcher.Runtime.dll"));
                 var game = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "Assembly-CSharp");
-                runtime.GetType("DeSwitcher.Runtime.Bootstrap", true).GetMethod("Start").Invoke(null, new object[] { game, HomeDir });
+                OwnLibraries.Load(HomeDir, OwnLibraries.WithGame, Log);
+                (runtime.GetType("DeSwitcher.Runtime.Health", false) ?? runtime.GetType("DeSwitcher.Runtime.Bootstrap", true))
+                    .GetMethod("Start").Invoke(null, new object[] { game, HomeDir });
             }
             catch (Exception e)
             {

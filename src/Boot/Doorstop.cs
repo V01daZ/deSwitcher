@@ -18,6 +18,7 @@ namespace Doorstop
                 return;
             }
             DeSwitcher.Boot.SteamUpdate.Run(DeSwitcher.Boot.Entry.GameDir, DeSwitcher.Boot.Entry.HomeDir, DeSwitcher.Boot.Entry.Log);
+            DeSwitcher.Boot.OwnLibraries.Load(DeSwitcher.Boot.Entry.HomeDir, DeSwitcher.Boot.OwnLibraries.BeforeGame, DeSwitcher.Boot.Entry.Log);
             DeSwitcher.Boot.Preload.Run();
         }
     }

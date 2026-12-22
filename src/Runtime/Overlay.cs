@@ -60,7 +60,7 @@ namespace DeSwitcher.Runtime
             if (listOpen && Input.GetKeyDown(KeyCode.Escape))
                 listOpen = false;
             WindowOpen = InMenu && (CrashShown || welcome || listOpen);
-            if (welcomeChecked || Bootstrap.Mixed || ModReport.Busy || !InMenu || Time.realtimeSinceStartup < 3f)
+            if (welcomeChecked || ModReport.Busy || !InMenu || Time.realtimeSinceStartup < 3f)
                 return;
             welcomeChecked = true;
             Bootstrap.ConfirmUpdate();
@@ -89,11 +89,9 @@ namespace DeSwitcher.Runtime
         {
             var mods = ModReport.Snapshot();
             string text;
-            bool broken = Bootstrap.UnsupportedReason != null || Bootstrap.Broken.Count > 0;
-            if (Bootstrap.Mixed)
-                text = "deSwitcher " + Bootstrap.Version + "  ·  " + (ru ? "файлы перемешаны, установите deSwitcher заново" : "files are mixed, install deSwitcher again");
-            else if (broken)
-                text = "deSwitcher " + Bootstrap.Version + "  ·  " + (ru ? "нужно обновить deSwitcher" : "deSwitcher needs an update");
+            bool broken = Bootstrap.Trouble != Trouble.None;
+            if (broken)
+                text = "deSwitcher " + Bootstrap.Version + "  ·  " + TroubleText.Badge(Bootstrap.Trouble, ru);
             else if (ModReport.Busy)
                 text = "deSwitcher  ·  " + (ru ? "загрузка модов " : "loading mods ") + ModReport.Done + " / " + ModReport.Total;
             else if (!Bootstrap.GuardReady)
@@ -225,12 +223,10 @@ namespace DeSwitcher.Runtime
             GUILayout.Label(mods.Count.ToString(), new GUIStyle(Ui.Mono) { alignment = TextAnchor.MiddleRight }, GUILayout.Height(Ui.Title.lineHeight + 6));
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
-            if (Bootstrap.UnsupportedReason != null || Bootstrap.Broken.Count > 0)
+            if (Bootstrap.Trouble != Trouble.None)
             {
-                GUILayout.Label(ru
-                    ? "Обновление игры изменило часть того, на чём держится deSwitcher. Эти функции выключены, игра и остальное работают. Скачайте новую версию deSwitcher на deswitchstudio.com."
-                    : "A game update changed something deSwitcher relies on. Those features are off, the game and everything else still work. Get the latest deSwitcher on deswitchstudio.com.",
-                    new GUIStyle(Ui.Body) { normal = { textColor = Ui.Danger } });
+                GUILayout.Label(TroubleText.Help(Bootstrap.Trouble, ru), new GUIStyle(Ui.Body) { normal = { textColor = Ui.Danger } });
+                GUILayout.Label((ru ? "Подробности: " : "Details: ") + TroubleText.Details(Bootstrap.UnsupportedReason, Bootstrap.Broken), new GUIStyle(Ui.Small) { wordWrap = true });
                 GUILayout.Space(8);
             }
             if (ModUpdates.NewSelfVersion != null)

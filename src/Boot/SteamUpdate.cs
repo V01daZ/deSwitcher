@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using DeSwitcher.Core;
@@ -28,6 +29,7 @@ namespace DeSwitcher.Boot
             try
             {
                 CleanLeftovers(homeDir);
+                SyncVersion(homeDir, log);
                 if (RolledBack(homeDir, log))
                     return;
                 string package = PackageDir(gameDir);
@@ -52,20 +54,23 @@ namespace DeSwitcher.Boot
             if (lines.Length < 2 || !lines[0].StartsWith(Header, StringComparison.Ordinal))
                 return false;
             var offered = ParseVersion(lines[0].Substring(Header.Length));
-            var installed = Installed(homeDir);
-            if (offered == null || offered < installed)
+            if (offered == null)
                 return false;
-            bool repair = offered == installed;
-            if (repair)
+            var check = MixedFiles.All(homeDir);
+            var installed = check.Lowest ?? Recorded(homeDir);
+            if (offered < installed)
             {
-                var mixed = MixedFiles.All(homeDir, installed);
-                if (mixed.Count == 0)
-                    return false;
-                log("Files of different versions found, repairing: " + string.Join(", ", mixed));
-            }
-            string rejected = Path.Combine(homeDir, RejectedFile);
-            if (!repair && File.Exists(rejected) && ParseVersion(File.ReadAllText(rejected)) == offered)
+                log("Installed version " + installed + " is newer than " + offered + " from Steam, keeping it");
                 return false;
+            }
+            bool repair = check.Broken;
+            if (!repair && offered == installed)
+                return false;
+            string rejected = Path.Combine(homeDir, RejectedFile);
+            if (offered != installed && File.Exists(rejected) && ParseVersion(File.ReadAllText(rejected)) == offered)
+                return false;
+            if (repair)
+                log("Broken installation found, repairing with " + offered + " from Steam: " + string.Join(", ", check.Mixed.Concat(check.Missing.Select(n => n + " is missing"))));
             if (!Signature.Verify(list, File.ReadAllText(sigFile), publicKeyXml))
             {
                 log("Steam update " + offered + " ignored: wrong signature");
@@ -207,7 +212,18 @@ namespace DeSwitcher.Boot
             File.Move(target, target + ".old");
         }
 
-        private static Version Installed(string homeDir)
+        internal static void SyncVersion(string homeDir, Action<string> log)
+        {
+            var check = MixedFiles.All(homeDir);
+            if (check.Lowest == null || check.Mixed.Count > 0 || Recorded(homeDir) == check.Lowest)
+                return;
+            log("Files are version " + check.Lowest + ", version mark corrected from " + Recorded(homeDir));
+            File.WriteAllText(Path.Combine(homeDir, VersionFile), check.Lowest.ToString());
+        }
+
+        private static Version Installed(string homeDir) => MixedFiles.All(homeDir).Lowest ?? Recorded(homeDir);
+
+        private static Version Recorded(string homeDir)
         {
             string file = Path.Combine(homeDir, VersionFile);
             return (File.Exists(file) ? ParseVersion(File.ReadAllText(file)) : null) ?? new Version(0, 0, 0);

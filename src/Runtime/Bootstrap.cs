@@ -16,7 +16,8 @@ namespace DeSwitcher.Runtime
         public static bool GuardReady { get; private set; }
         public static string UnsupportedReason { get; private set; }
         public static bool Ru { get; private set; }
-        public static bool Mixed { get; private set; }
+        public static Trouble Trouble => failure != Trouble.None ? failure : Broken.Count > 0 ? Trouble.Features : Trouble.None;
+        private static Trouble failure;
         public static readonly System.Collections.Generic.List<string> Broken = new System.Collections.Generic.List<string>();
 
         public static void MarkBroken(string feature, Exception e)
@@ -29,42 +30,11 @@ namespace DeSwitcher.Runtime
         public static void Start(Assembly game, string homeDir)
         {
             HomeDir = homeDir;
-            try
-            {
-                string lang = Path.Combine(homeDir, "lang.txt");
-                Ru = File.Exists(lang) && File.ReadAllText(lang).Trim() == "ru";
-            }
-            catch
-            {
-            }
+            Ru = Health.IsRussian(homeDir);
             Log.Init(homeDir);
             Log.Info("deSwitcher runtime starting");
 
-            var mixed = DeSwitcher.Boot.MixedFiles.InGame(homeDir, typeof(Bootstrap).Assembly.GetName().Version);
-            if (mixed.Count > 0)
-            {
-                Mixed = true;
-                UnsupportedReason = "files of different versions are mixed: " + string.Join(", ", mixed);
-                Log.Error(UnsupportedReason + ". Close the game and the launcher, then install deSwitcher again");
-                if (game != null)
-                    ShowMixed(game);
-                return;
-            }
-            Launch(game, homeDir);
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static void ShowMixed(Assembly game)
-        {
-            GameTypes.Init(game);
-            var badge = new UnityEngine.GameObject("deSwitcher");
-            UnityEngine.Object.DontDestroyOnLoad(badge);
-            badge.AddComponent<Overlay>();
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static void Launch(Assembly game, string homeDir)
-        {
+            string guardError = null;
             CrashGuard.Init();
 
             try
@@ -75,13 +45,13 @@ namespace DeSwitcher.Runtime
             catch (Exception e)
             {
                 GuardReady = false;
+                guardError = e.Message;
                 Log.Error("Guard failed to load: " + e);
             }
 
             if (game == null)
             {
-                UnsupportedReason = "Assembly-CSharp not found";
-                Log.Error(UnsupportedReason);
+                Fail(Trouble.Game, "Assembly-CSharp not found");
                 return;
             }
 
@@ -98,7 +68,10 @@ namespace DeSwitcher.Runtime
 
             if (Shape == Shape.Unsupported || !GuardReady)
             {
-                UnsupportedReason = !GuardReady ? "protection could not start" : "this game version is not supported yet";
+                if (GuardReady)
+                    Fail(Trouble.Game, "unknown game version");
+                else
+                    Fail(Trouble.Protection, guardError);
                 return;
             }
 
@@ -106,6 +79,11 @@ namespace DeSwitcher.Runtime
             {
                 var harmony = new Harmony("com.deswitchstudio.deswitcher");
                 string dll = Shape == Shape.Registry ? "deSwitcher.Modes.dll" : "deSwitcher.Legacy.dll";
+                string missing = DeSwitcher.Boot.MixedFiles.MissingFor(homeDir, dll, Shape == Shape.Registry);
+                if (missing != null)
+                    Fail(Trouble.Files, missing + " is missing");
+                if (missing == dll)
+                    return;
                 string entryType = Shape == Shape.Registry ? "DeSwitcher.Modes.Entry" : "DeSwitcher.Legacy.Entry";
                 var modes = Assembly.LoadFrom(Path.Combine(homeDir, dll));
                 modes.GetType(entryType, true)
@@ -125,9 +103,16 @@ namespace DeSwitcher.Runtime
             }
             catch (Exception e)
             {
-                UnsupportedReason = "could not install the mod loader";
+                Fail(Trouble.Loader, (e.InnerException ?? e).Message);
                 Log.Error("Patch failed: " + (e.InnerException ?? e));
             }
+        }
+
+        private static void Fail(Trouble trouble, string reason)
+        {
+            failure = trouble;
+            UnsupportedReason = reason;
+            Log.Error("Trouble, " + trouble + ": " + reason);
         }
 
         private static void CheckLoaders()

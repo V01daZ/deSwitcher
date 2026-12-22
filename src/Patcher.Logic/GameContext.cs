@@ -169,6 +169,18 @@ namespace DeSwitcher.Patcher.Logic
 
         private static Version VersionIn(string dir)
         {
+            string core = Path.Combine(dir, "deSwitcher.Core.dll");
+            if (File.Exists(core))
+            {
+                try
+                {
+                    var real = System.Reflection.AssemblyName.GetAssemblyName(core).Version;
+                    return new Version(real.Major, real.Minor, Math.Max(0, real.Build));
+                }
+                catch (BadImageFormatException)
+                {
+                }
+            }
             string file = Path.Combine(dir, "version.txt");
             return File.Exists(file) && System.Version.TryParse(File.ReadAllText(file).Trim(), out var v) ? v : null;
         }

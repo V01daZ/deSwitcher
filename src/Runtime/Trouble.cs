@@ -33,8 +33,8 @@ namespace DeSwitcher.Runtime
             {
                 case Trouble.Features:
                     return ru
-                        ? "Обновление игры изменило часть того, на чём держится deSwitcher. Эти функции выключены, игра и остальное работают."
-                        : "A game update changed something deSwitcher relies on. Those features are off, the game and everything else still work.";
+                        ? "Часть функций deSwitcher не запустилась. Так бывает после обновления игры. Моды, защита и сама игра работают."
+                        : "Some deSwitcher features did not start. This can happen after a game update. Mods, protection and the game itself still work.";
                 case Trouble.Game:
                     return ru
                         ? "deSwitcher пока не знает эту версию игры. Моды выключены, сама игра работает. Проверьте, не вышла ли новая версия на deswitchstudio.com."

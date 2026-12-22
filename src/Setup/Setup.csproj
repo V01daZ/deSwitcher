@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>deSwitcher-Setup</AssemblyName>
+    <AssemblyTitle>deSwitcher Setup</AssemblyTitle>
+    <RootNamespace>DeSwitcher.Setup</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Patcher\Assets\app.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <PayloadZip></PayloadZip>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Resource Include="..\Patcher\Assets\Jersey10-Regular.ttf" Link="Assets\Jersey10-Regular.ttf" />
+    <Resource Include="..\Patcher\Assets\PressStart2P-Regular.ttf" Link="Assets\PressStart2P-Regular.ttf" />
+    <Resource Include="..\Patcher\Assets\app.ico" Link="Assets\app.ico" />
+    <Page Include="..\Patcher\Theme.xaml" Link="Theme.xaml" />
+    <Compile Include="..\Patcher\Views\SnowFall.cs" Link="SnowFall.cs" />
+    <Compile Include="..\Runtime\Winter.cs" Link="Winter.cs" />
+    <Compile Include="..\Core\Signature.cs" Link="Signature.cs" />
+    <Compile Include="..\Boot\UpdateKey.cs" Link="UpdateKey.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PayloadZip)' != ''">
+    <EmbeddedResource Include="$(PayloadZip)" LogicalName="payload.zip" />
+  </ItemGroup>
+</Project>

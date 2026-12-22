@@ -4,7 +4,7 @@
     <Company>Switch Studio</Company>
     <Product>deSwitcher</Product>
     <Copyright>Switch Studio, deswitchstudio.com</Copyright>
-    <Version>3.2.1</Version>
+    <Version>3.2.2</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

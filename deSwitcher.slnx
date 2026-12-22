@@ -8,6 +8,7 @@
     <Project Path="src/Patcher.Logic/Patcher.Logic.csproj" />
     <Project Path="src/Patcher/Patcher.csproj" />
     <Project Path="src/Runtime/Runtime.csproj" />
+    <Project Path="src/Setup/Setup.csproj" />
     <Project Path="src/Shim/Shim.csproj" />
   </Folder>
   <Folder Name="/tests/">

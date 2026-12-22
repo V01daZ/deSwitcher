@@ -541,9 +541,9 @@ namespace DeSwitcher.Modes
             if (compat == null)
                 return;
             var before = Delegate.CreateDelegate(AccessTools.Field(compat, "BeforeSpawn").FieldType,
-                typeof(RegistryMode), nameof(PerformBeforeSpawn));
+                AccessTools.Method(typeof(RegistryMode), nameof(PerformBeforeSpawn)));
             var after = Delegate.CreateDelegate(AccessTools.Field(compat, "AfterSpawn").FieldType,
-                typeof(RegistryMode), nameof(PerformAfterSpawn));
+                AccessTools.Method(typeof(RegistryMode), nameof(PerformAfterSpawn)));
             Traverse.Create(compat).Field("BeforeSpawn").SetValue(before);
             Traverse.Create(compat).Field("AfterSpawn").SetValue(after);
         }

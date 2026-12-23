@@ -38,7 +38,7 @@ namespace DeSwitcher.Modes
 
             TryPatchLook(harmony, typeof(CatalogBehaviour), "set_SelectedCategory", nameof(BeforeCategory), true);
             TryPatchLook(harmony, typeof(ModListUiBehaviour), "UpdateUi", nameof(BeforeModList), true);
-            TryPatchLook(harmony, typeof(CatalogBehaviour), "Start", nameof(AfterCatalogStart), false);
+            TryPatchCatalogStart(harmony);
             TryPatchLook(harmony, typeof(HasTooltipBehaviour), "OnPointerEnter", nameof(BeforeTipShown), true);
             TryPatchLook(harmony, typeof(HasTooltipBehaviour), "OnPointerExit", nameof(BeforeTipHidden), true);
             TryPatchLook(harmony, typeof(CatalogToggleBehaviour), "Update", nameof(AfterCatalogToggle), false);
@@ -78,6 +78,18 @@ namespace DeSwitcher.Modes
             catch (Exception e)
             {
                 Log.Warn(type.Name + "." + method + " kept as it is: " + e.Message);
+            }
+        }
+
+        private static void TryPatchCatalogStart(Harmony harmony)
+        {
+            try
+            {
+                harmony.Patch(AccessTools.Method(typeof(CatalogBehaviour), "Start"), finalizer: new HarmonyMethod(typeof(RegistryMode), nameof(AfterCatalogStart)));
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Catalog stays where it is: " + e.Message);
             }
         }
 

@@ -46,6 +46,38 @@ namespace DeSwitcher.Modes
             Patch(harmony, "ModAPI", "FindSpawnable", null, nameof(AfterFindSpawnable));
             Patch(harmony, "PhysicalBehaviour", "CalculateSlidingRolling", nameof(BeforeSlidingRolling), null);
             Patch(harmony, "UnityEngine.Transform", "Find", null, nameof(AfterFind));
+            Patch(harmony, "SteamworksInitialiser", "OnDestroy", nameof(BeforeSteamClosed), null);
+            Patch(harmony, "ContraptionSerialiser", "GetAllContraptions", null, nameof(AfterContraptions));
+        }
+
+        private static bool BeforeSteamClosed(SteamworksInitialiser __instance)
+        {
+            bool copy = UnityEngine.Object.FindObjectsOfType<SteamworksInitialiser>().Any(s => !ReferenceEquals(s, __instance));
+            if (copy)
+                Log.Info("Extra Steam object removed, Steam stays connected");
+            return !copy;
+        }
+
+        private static void AfterContraptions(ref IEnumerable<ContraptionMetaData> __result) => __result = Readable(__result);
+
+        private static IEnumerable<ContraptionMetaData> Readable(IEnumerable<ContraptionMetaData> all)
+        {
+            using (var each = all.GetEnumerator())
+                while (Next(each))
+                    yield return each.Current;
+        }
+
+        private static bool Next(IEnumerator<ContraptionMetaData> each)
+        {
+            try
+            {
+                return each.MoveNext();
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Some contraptions not read: " + e.Message);
+                return false;
+            }
         }
 
         private static void Patch(Harmony harmony, string type, string method, string prefix, string postfix)

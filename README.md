@@ -6,6 +6,8 @@ People Playground's safe mode disables C# mods. deSwitcher loads them again and 
 
 It works on People Playground 1.28 and on the old 1.27 branch, and loads mods from the `Mods` folder and from the Steam Workshop.
 
+On 1.28 new and updated mods load right in the main menu, without a game restart. It also adds a new mods menu (the standard one stays available in the settings) and an item catalog you can move.
+
 ## Download
 
 - [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860961146)
@@ -29,6 +31,14 @@ Pick one of two ways. Both give you the same deSwitcher.
 3. In Steam, right-click the game - **Manage** - **Browse local files**.
 4. Unpack the whole archive into that folder, next to `People Playground.exe`, and replace the files if Windows asks. Do not put it in the `Mods` folder.
 5. Start the game.
+
+### Linux and Steam Deck
+
+It works through Proton. In Steam, open the game's **Properties** - **Compatibility** and force Proton. Unpack the files (way 2) and set the launch options to:
+
+```
+WINEDLLOVERRIDES="version=n,b" %command%
+```
 
 The deSwitcher badge in the bottom-left corner of the main menu means it worked.
 

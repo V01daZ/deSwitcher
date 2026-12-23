@@ -18,6 +18,8 @@ namespace DeSwitcher.Core
     {
         public ModStatus Status;
         public string Hash;
+        public string Plain;
+        public string Code;
         public string CatalogSlug;
         public string Reason;
         public IReadOnlyList<Finding> Findings;
@@ -29,14 +31,20 @@ namespace DeSwitcher.Core
 
     public static class Verdict
     {
-        public static ModVerdict Evaluate(string hash, string workshopId, string name, IReadOnlyList<Finding> findings, GuardLists lists, GuardState state)
+        public static bool IsBlocked(string hash, string workshopId, string name, Blocklist block, out string reason)
+        {
+            reason = null;
+            return hash != null && block.Hashes.TryGetValue(hash, out reason)
+                || !string.IsNullOrEmpty(workshopId) && block.WorkshopIds.TryGetValue(workshopId, out reason)
+                || !string.IsNullOrEmpty(name) && block.Names.TryGetValue(name.Trim(), out reason);
+        }
+
+        public static ModVerdict Evaluate(string hash, string workshopId, string name, IReadOnlyList<Finding> findings, GuardLists lists, GuardState state, string plainHash = null, System.Func<string> code = null)
         {
             var v = new ModVerdict { Hash = hash, Findings = findings ?? new Finding[0] };
             var block = lists.Blocklist;
 
-            if (hash != null && block.Hashes.TryGetValue(hash, out string reason)
-                || !string.IsNullOrEmpty(workshopId) && block.WorkshopIds.TryGetValue(workshopId, out reason)
-                || !string.IsNullOrEmpty(name) && block.Names.TryGetValue(name.Trim(), out reason))
+            if (IsBlocked(hash, workshopId, name, block, out string reason) || IsBlocked(plainHash, null, null, block, out reason))
             {
                 v.Status = ModStatus.Blocked;
                 v.Reason = reason;
@@ -57,7 +65,10 @@ namespace DeSwitcher.Core
             }
 
             if (v.Findings.Any(f => f.Severity == Severity.Dangerous))
-                v.Status = ModStatus.Dangerous;
+            {
+                v.Code = code?.Invoke();
+                v.Status = v.Code != null && state.TrustedHashes.Contains(v.Code) ? ModStatus.Trusted : ModStatus.Dangerous;
+            }
             else if (v.Findings.Any(f => f.Severity == Severity.Suspicious))
                 v.Status = ModStatus.Suspicious;
             else

@@ -12,12 +12,16 @@ namespace DeSwitcher.Core
         private static readonly string[] ExcludedNames = { "thumbs.db", "desktop.ini", ".ds_store" };
         private static readonly string[] ExcludedRelPaths = { "deswitcher/mod.lic" };
 
-        public static string Compute(string modFolder)
+        public static string Compute(string modFolder) => Compute(modFolder, rel => true);
+
+        public static string Code(string modFolder) => Compute(modFolder, ModSnapshot.Watched);
+
+        private static string Compute(string modFolder, Func<string, bool> wanted)
         {
             string root = Path.GetFullPath(modFolder);
             var files = SafeDir.EnumerateFiles(root, "*")
                 .Select(f => new { Full = f, Rel = Normalize(f.Substring(root.Length)) })
-                .Where(f => !IsExcluded(f.Rel))
+                .Where(f => !IsExcluded(f.Rel) && wanted(f.Rel))
                 .OrderBy(f => f.Rel, StringComparer.Ordinal)
                 .ToList();
 

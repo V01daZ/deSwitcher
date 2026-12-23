@@ -54,7 +54,7 @@ namespace DeSwitcher.Patcher.Logic
             if (File.Exists(backup) && !IsApplied(managedDir))
                 File.Delete(backup);
             string bootPath = Path.Combine(managedDir, "deSwitcher.Boot.dll");
-            if (File.Exists(bootPath))
+            if (File.Exists(bootPath) && !IsApplied(managedDir))
                 File.Delete(bootPath);
         }
 
@@ -149,6 +149,18 @@ namespace DeSwitcher.Patcher.Logic
                 AddForwarder(catalog, name, target, asset, gameObject);
             }
 
+            if (catalog.Methods.Any(m => m.Name == "ApplyModification") && !catalog.Methods.Any(m => m.Name == "ApplyModifications"))
+            {
+                var fill = new MethodDefinition("ApplyModifications", MethodAttributes.Private | MethodAttributes.HideBySig, module.TypeSystem.Void);
+                var il = fill.Body.GetILProcessor();
+                il.Emit(OpCodes.Call, new MethodReference("ApplyModifications", module.TypeSystem.Void, compat) { HasThis = false });
+                il.Emit(OpCodes.Ret);
+                catalog.Methods.Add(fill);
+            }
+
+            AddOldItemList(module, spawnableModification, modification);
+            AddOldSubscriptions(module);
+
             var contraptions = catalog.Methods.FirstOrDefault(m => m.Name == "get_Contraptions" && !m.IsStatic && !m.HasParameters);
             if (contraptions != null && !catalog.Properties.Any(p => p.Name == "LocalItems"))
             {
@@ -164,6 +176,61 @@ namespace DeSwitcher.Patcher.Logic
             var identity = module.GetType("SerialisableIdentity");
             if (identity != null && !identity.Fields.Any(f => f.Name == "IdentityForInspector"))
                 identity.Fields.Add(new FieldDefinition("IdentityForInspector", FieldAttributes.Public | FieldAttributes.NotSerialized, module.TypeSystem.String));
+        }
+
+        private static void AddOldSubscriptions(ModuleDefinition module)
+        {
+            var item = module.GetTypeReferences().FirstOrDefault(t => t.FullName == "Steamworks.Ugc.Item");
+            var list = module.GetTypeReferences().FirstOrDefault(t => t.FullName == "System.Collections.Generic.List`1");
+            var value = module.GetTypeReferences().FirstOrDefault(t => t.FullName == "System.ValueType");
+            if (item == null || list == null || value == null || module.GetType("LoadedWorkshopSubscriptions") != null)
+                return;
+
+            var items = new GenericInstanceType(list);
+            items.GenericArguments.Add(item);
+            var type = new TypeDefinition("", "LoadedWorkshopSubscriptions",
+                TypeAttributes.Public | TypeAttributes.SequentialLayout | TypeAttributes.Sealed | TypeAttributes.BeforeFieldInit, value) { ClassSize = 1, PackingSize = 0 };
+            var start = new MethodDefinition(".cctor", MethodAttributes.Private | MethodAttributes.HideBySig | MethodAttributes.Static | MethodAttributes.SpecialName | MethodAttributes.RTSpecialName, module.TypeSystem.Void);
+            var il = start.Body.GetILProcessor();
+            foreach (string name in new[] { "All", "Mods", "Contraptions" })
+            {
+                var field = new FieldDefinition(name, FieldAttributes.Public | FieldAttributes.Static, items);
+                type.Fields.Add(field);
+                il.Emit(OpCodes.Newobj, new MethodReference(".ctor", module.TypeSystem.Void, items) { HasThis = true });
+                il.Emit(OpCodes.Stsfld, field);
+            }
+            il.Emit(OpCodes.Ret);
+            type.Methods.Add(start);
+            module.Types.Add(type);
+        }
+
+        private static void AddOldItemList(ModuleDefinition module, TypeDefinition spawnableModification, TypeDefinition modification)
+        {
+            var manager = module.GetType("ModificationManager");
+            var meta = module.GetType("ModMetaData");
+            var lists = manager?.Fields.Where(f => f.Name == "Modifications").ToList();
+            if (meta == null || lists == null || lists.Count != 1 || !(lists[0].FieldType is GenericInstanceType now)
+                || now.GenericArguments.Count != 2 || now.GenericArguments[0].FullName != spawnableModification.FullName)
+                return;
+
+            var type = new GenericInstanceType(now.ElementType);
+            type.GenericArguments.Add(modification);
+            type.GenericArguments.Add(meta);
+            lists[0].Attributes = lists[0].Attributes & ~FieldAttributes.FieldAccessMask | FieldAttributes.Public;
+            var old = new FieldDefinition("Modifications", FieldAttributes.Assembly | FieldAttributes.Static, type);
+            manager.Fields.Add(old);
+
+            var start = manager.Methods.FirstOrDefault(m => m.Name == ".cctor");
+            if (start == null)
+            {
+                start = new MethodDefinition(".cctor", MethodAttributes.Private | MethodAttributes.HideBySig | MethodAttributes.Static | MethodAttributes.SpecialName | MethodAttributes.RTSpecialName, module.TypeSystem.Void);
+                start.Body.GetILProcessor().Emit(OpCodes.Ret);
+                manager.Methods.Add(start);
+            }
+            var il = start.Body.GetILProcessor();
+            var first = start.Body.Instructions[0];
+            il.InsertBefore(first, il.Create(OpCodes.Newobj, new MethodReference(".ctor", module.TypeSystem.Void, type) { HasThis = true }));
+            il.InsertBefore(first, il.Create(OpCodes.Stsfld, old));
         }
 
         private static bool HasStatic(TypeDefinition type, string name, params TypeReference[] parameters) =>

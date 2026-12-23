@@ -22,7 +22,7 @@ namespace DeSwitcher.Runtime
             var result = new PipelineResult();
 
             string hash = SafeHash(modFolder);
-            string output = Path.Combine(Bootstrap.CacheDir, hash + ".dll");
+            string output = Path.Combine(Bootstrap.CacheDir, SafeKey(modFolder, hash, sources) + ".dll");
             byte[] assembly = null;
 
             if (sources != null && sources.Length > 0)
@@ -57,10 +57,8 @@ namespace DeSwitcher.Runtime
                 }
             }
 
-            var findings = new List<Finding>(assembly != null ? CodeScanner.Scan(assembly) : new Finding[0]);
-            if (!Guard.Lists.Catalog.Mods.ContainsKey(hash) && !Guard.State.TrustedHashes.Contains(hash))
-                findings.AddRange(SafeBundledScan(modFolder));
-            result.Verdict = Verdict.Evaluate(hash, workshopId, modName, findings, Guard.Lists, Guard.State);
+            Guard.Settle();
+            result.Verdict = ModJudge.Judge(modFolder, hash, sources, assembly, workshopId, modName, Guard.Lists, Guard.State);
 
             if (result.Verdict.MayLoad
                 && ModIntegrity.Check(modFolder, modName, hash, Guard.Lists) == IntegrityStatus.Tampered)
@@ -81,18 +79,46 @@ namespace DeSwitcher.Runtime
 
             if (assembly != null)
             {
-                result.Assembly = Assembly.Load(assembly);
+                result.Assembly = Load(assembly, modName);
                 result.Loaded = true;
             }
             return result;
+        }
+
+        private static readonly HashSet<string> taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        private static Assembly Load(byte[] data, string modName)
+        {
+            lock (taken)
+            {
+                if (taken.Count == 0)
+                    foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies())
+                        taken.Add(loaded.GetName().Name);
+                try
+                {
+                    data = FreshAssembly.Rename(data, taken, Path.GetDirectoryName(Bootstrap.GameDll));
+                    taken.Add(FreshAssembly.Name(data));
+                }
+                catch (Exception e)
+                {
+                    Log.Warn("Name of " + modName + " not made unique: " + e.Message);
+                }
+                return Assembly.Load(data);
+            }
         }
 
         private static byte[] ReadCached(string file)
         {
             try
             {
-                byte[] data = File.Exists(file) ? File.ReadAllBytes(file) : null;
-                return data != null && data.Length > 2 && data[0] == 'M' && data[1] == 'Z' ? data : null;
+                if (!File.Exists(file))
+                    return null;
+                byte[] data = File.ReadAllBytes(file);
+                if (PeFile.Whole(data))
+                    return data;
+                Log.Warn("Damaged build removed: " + Path.GetFileName(file));
+                File.Delete(file);
+                return null;
             }
             catch (Exception e)
             {
@@ -125,15 +151,16 @@ namespace DeSwitcher.Runtime
             }
         }
 
-        private static IReadOnlyList<Finding> SafeBundledScan(string folder)
+        private static string SafeKey(string folder, string hash, string[] sources)
         {
             try
             {
-                return CodeScanner.ScanBundled(folder);
+                return ModJudge.Key(folder, hash, sources);
             }
             catch (Exception e)
             {
-                return new[] { new Finding("unreadable", Severity.Dangerous, "bundled dll scan failed: " + e.Message) };
+                Log.Warn("Key failed for " + folder + ": " + e.Message);
+                return Guid.NewGuid().ToString("N");
             }
         }
 

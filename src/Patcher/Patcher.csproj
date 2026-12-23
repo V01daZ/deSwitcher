@@ -16,11 +16,7 @@
   <ItemGroup>
     <Resource Include="Assets\Jersey10-Regular.ttf" />
     <Resource Include="Assets\PressStart2P-Regular.ttf" />
-    <Resource Include="Assets\hero.png" />
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\switch.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="..\Runtime\Winter.cs" Link="Winter.cs" />
   </ItemGroup>
 </Project>

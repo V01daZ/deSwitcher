@@ -33,7 +33,10 @@ namespace DeSwitcher.Patcher.Logic
         public static void Delete(string quarantinedPath)
         {
             if (Directory.Exists(quarantinedPath))
+            {
+                DeSwitcher.Core.SafeFile.Unlock(quarantinedPath);
                 Directory.Delete(quarantinedPath, true);
+            }
         }
 
         public static List<QuarantinedMod> List(string game)

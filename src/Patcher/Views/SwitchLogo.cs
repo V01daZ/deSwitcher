@@ -3,11 +3,10 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace DeSwitcher.Setup
+namespace DeSwitcher.Patcher.Views
 {
     public sealed class SwitchLogo : FrameworkElement
     {
-        private const double Cell = 8;
         private static readonly string[] Frame =
         {
             ".############.",
@@ -20,7 +19,7 @@ namespace DeSwitcher.Setup
             ".############."
         };
         private static readonly string[] Knob = { ".#####", "######", "######", ".#####" };
-        private static readonly Color Off = Color.FromRgb(118, 116, 108), On = Color.FromRgb(241, 184, 75);
+        private static readonly Color Off = Colors.White, On = Color.FromRgb(241, 184, 75);
 
         public static readonly DependencyProperty PositionProperty = DependencyProperty.Register(
             "Position", typeof(double), typeof(SwitchLogo), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -31,10 +30,22 @@ namespace DeSwitcher.Setup
             set => SetValue(PositionProperty, value);
         }
 
+        private double cell;
+
+        public double Cell
+        {
+            get => cell;
+            set
+            {
+                cell = value;
+                Width = 14 * value;
+                Height = 8 * value;
+            }
+        }
+
         public SwitchLogo()
         {
-            Width = 14 * Cell;
-            Height = 8 * Cell;
+            Cell = 9;
             SnapsToDevicePixels = true;
             RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
         }
@@ -56,7 +67,7 @@ namespace DeSwitcher.Setup
 
         private static byte Mix(byte a, byte b, double k) => (byte)Math.Round(a + (b - a) * k);
 
-        private static void Paint(DrawingContext dc, Brush brush, string[] rows, double left, int top, bool mirrored)
+        private void Paint(DrawingContext dc, Brush brush, string[] rows, double left, int top, bool mirrored)
         {
             for (int y = 0; y < rows.Length; y++)
                 for (int x = 0; x < rows[y].Length; x++)

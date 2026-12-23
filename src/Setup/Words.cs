@@ -61,7 +61,7 @@ namespace DeSwitcher.Setup
             ["e.Failed"] = ("Не получилось. Закройте игру и deSwitcher и попробуйте снова", "That didn't work. Close the game and deSwitcher, then try again"),
             ["e.NotGame"] = ("Это не папка People Playground. Нужен файл People Playground.exe из папки игры", "This is not the People Playground folder. Pick People Playground.exe in the game folder"),
             ["e.BadPackage"] = ("Файл установщика повреждён. Скачайте его заново с deswitchstudio.com", "This installer is damaged. Download it again from deswitchstudio.com"),
-            ["e.NeedsVerify"] = ("Файлы игры изменены другим патчем. Проверьте их в Steam, потом запустите установщик ещё раз", "Another patch changed the game files. Verify them in Steam, then run this again"),
+            ["e.NeedsVerify"] = ("Файлы игры изменены другим патчем или повреждены. Проверьте их в Steam, потом запустите установщик ещё раз", "The game files are damaged or changed by another patch. Verify them in Steam, then run this again"),
             ["e.NoAccess"] = ("Windows не даёт записать файлы в папку игры", "Windows does not allow writing to the game folder"),
             ["e.GameRunning"] = ("Закройте People Playground, чтобы продолжить", "Close People Playground to continue"),
             ["e.FilesMissing"] = ("При установке пропал файл. Возможно, его убрал антивирус", "A file disappeared during the install. An antivirus may have removed it"),

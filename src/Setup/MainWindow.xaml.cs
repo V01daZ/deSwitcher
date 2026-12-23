@@ -4,10 +4,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DeSwitcher.Patcher.Views;
 using Microsoft.Win32;
 
 namespace DeSwitcher.Setup
@@ -21,12 +21,13 @@ namespace DeSwitcher.Setup
         private string detail = "";
         private bool working, running;
         private Action action;
+        private string shown = "";
 
         public MainWindow()
         {
             InitializeComponent();
             if (package != null)
-                VersionLabel.Text = "deSwitcher " + package.Version;
+                VersionLabel.Text = package.Version.ToString();
             running = Installer.GameRunning();
             watch.Tick += (s, e) =>
             {
@@ -44,20 +45,21 @@ namespace DeSwitcher.Setup
 
         private void Render()
         {
-            var amber = (Brush)FindResource("Amber");
-            var dim = (Brush)FindResource("Dim");
-            LangText.Inlines.Clear();
-            LangText.Inlines.Add(new Run("EN") { Foreground = Words.Russian ? dim : amber });
-            LangText.Inlines.Add(new Run(" | ") { Foreground = dim });
-            LangText.Inlines.Add(new Run("RU") { Foreground = Words.Russian ? amber : dim });
+            LangButton.Content = Words.Russian ? "english" : "русский";
+            if (shown != game)
+            {
+                shown = game;
+                Back.Follow(game);
+                Sounds.Follow(game);
+            }
 
             var installed = game == null ? null : Installer.Installed(game);
             Logo.Turn(!working && installed != null && (result == null || result == Outcome.Done));
             CloseButton.IsEnabled = LangButton.IsEnabled = !working;
             Place.Text = game ?? "";
-            Place.ToolTip = game;
-            Other.Text = Words.Get("other");
+            Other.Content = Words.Get("other");
             Other.Visibility = game != null && !working && result != Outcome.Done && package != null ? Visibility.Visible : Visibility.Hidden;
+            PlaceBox.Visibility = game != null ? Visibility.Visible : Visibility.Hidden;
 
             if (working)
                 Show("working", "install", null);
@@ -91,8 +93,8 @@ namespace DeSwitcher.Setup
         private void Show(string status, string button, Action click, params object[] args)
         {
             Status.Text = Words.Get(status, args);
-            Status.Foreground = (Brush)FindResource("Text");
-            MainText.Text = Words.Get(button);
+            Status.Fill = (Brush)FindResource("Text");
+            MainButton.Content = Words.Get(button);
             MainButton.IsEnabled = click != null;
             Hint.Text = game == null ? "" : Words.Get("hint");
             action = click;
@@ -101,7 +103,7 @@ namespace DeSwitcher.Setup
         private void Fail(Outcome outcome, string button, Action click)
         {
             Show("e." + outcome, button, click);
-            Status.Foreground = (Brush)FindResource("Amber");
+            Status.Fill = (Brush)FindResource("Orange");
             Hint.Text = detail == "" ? "" : Words.Get("help") + "\n" + detail;
         }
 
@@ -184,7 +186,7 @@ namespace DeSwitcher.Setup
 
         private void OnMain(object sender, RoutedEventArgs e) => action?.Invoke();
 
-        private void OnPick(object sender, MouseButtonEventArgs e) => Pick();
+        private void OnPick(object sender, RoutedEventArgs e) => Pick();
 
         private void OnLang(object sender, RoutedEventArgs e)
         {

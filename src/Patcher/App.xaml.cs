@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -64,7 +65,76 @@ namespace DeSwitcher.Patcher
                 Shutdown(RunHeadless(args[0], args[1]));
                 return;
             }
+            DispatcherUnhandledException += OnTrouble;
+            if (Second())
+            {
+                Shutdown(0);
+                return;
+            }
             new MainWindow().Show();
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr window);
+
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr window, int command);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr window);
+
+        private static System.Threading.Mutex single;
+
+        private static bool Second()
+        {
+            string own = System.Reflection.Assembly.GetEntryAssembly().Location.ToLowerInvariant();
+            bool first;
+            try
+            {
+                single = new System.Threading.Mutex(true, "deSwitcher.Launcher." + own.Replace('\\', '/'), out first);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                first = false;
+            }
+            if (first)
+                return Raise();
+            for (int i = 0; i < 30; i++)
+            {
+                if (Raise())
+                    return true;
+                System.Threading.Thread.Sleep(100);
+            }
+            return false;
+        }
+
+        private void OnTrouble(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+        {
+            e.Handled = true;
+            MessageBox.Show(Loc.T("crash") + "\n\n" + e.Exception.GetType().Name + ": " + e.Exception.Message, "deSwitcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (MainWindow == null || !MainWindow.IsLoaded)
+                Shutdown(1);
+        }
+
+        private static bool Raise()
+        {
+            using (var own = Process.GetCurrentProcess())
+                foreach (var other in Process.GetProcessesByName(own.ProcessName))
+                    using (other)
+                    {
+                        try
+                        {
+                            if (other.Id == own.Id || other.MainWindowHandle == IntPtr.Zero || !string.Equals(other.MainModule.FileName, own.MainModule.FileName, StringComparison.OrdinalIgnoreCase))
+                                continue;
+                            if (IsIconic(other.MainWindowHandle))
+                                ShowWindow(other.MainWindowHandle, 9);
+                            return SetForegroundWindow(other.MainWindowHandle);
+                        }
+                        catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is InvalidOperationException)
+                        {
+                        }
+                    }
+            return false;
         }
 
         private static int RunHeadless(string op, string game)
@@ -81,6 +151,14 @@ namespace DeSwitcher.Patcher
                 else
                     ctx.Remove();
                 return 0;
+            }
+            catch (GameFilesException)
+            {
+                return GameFilesException.ExitCode;
+            }
+            catch (BadImageFormatException)
+            {
+                return GameFilesException.ExitCode;
             }
             catch
             {

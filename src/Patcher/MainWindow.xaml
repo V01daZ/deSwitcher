@@ -3,40 +3,28 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:DeSwitcher.Patcher.Views"
         Title="deSwitcher" Width="980" Height="620" Icon="Assets/app.ico"
-        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize"
-        AllowsTransparency="True" Background="Transparent">
-
-    <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10">
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanMinimize" Background="#232428" UseLayoutRounding="True">
+    <Border BorderBrush="Black" BorderThickness="1">
         <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="38"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
+            <v:Wall x:Name="Back" MouseLeftButtonDown="OnDrag"/>
 
-            <Grid Grid.Row="0" MouseLeftButtonDown="OnChromeDrag" Background="#161513">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="VersionLabel" Style="{StaticResource Dimmed}" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="11.5"/>
-                <Button Grid.Column="1" x:Name="LangButton" Style="{StaticResource ChromeButton}" Width="54" Click="OnToggleLang">
-                    <TextBlock x:Name="LangText" FontFamily="{StaticResource Pixel}" FontSize="8" TextOptions.TextRenderingMode="Aliased"/>
-                </Button>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,6,0">
-                    <Button Style="{StaticResource ChromeButton}" Click="OnMinimize">
-                        <Path Style="{StaticResource Icon}" Width="15" Height="15" Data="M5 12h14"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                    </Button>
-                    <Button Style="{StaticResource ChromeButton}" Click="OnClose">
-                        <Path Style="{StaticResource Icon}" Width="14" Height="14" Data="M18 6 6 18 M6 6 l12 12"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                    </Button>
-                </StackPanel>
-            </Grid>
+            <StackPanel x:Name="Brand" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,17,0,0" IsHitTestVisible="False">
+                <Image Source="pack://application:,,,/Assets/switch.png" Width="28" Height="16" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                <TextBlock Text="deswitcher" Style="{StaticResource Wordmark}" FontSize="12" Margin="9,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
 
-            <v:SnowFall Grid.Row="1"/>
-            <Grid Grid.Row="1" x:Name="Root"/>
+            <StackPanel x:Name="Menu" Width="180" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,0,0"/>
+            <v:Dots x:Name="VersionLabel" Cell="1.5" Opacity="0.3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="20,0,0,16" IsHitTestVisible="False"/>
+
+            <StackPanel x:Name="Head" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="204,17,0,0" IsHitTestVisible="False"/>
+            <Grid x:Name="Root" Margin="204,50,14,14"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0">
+                <Button Style="{StaticResource ChromeLine}" Click="OnMinimize" Margin="0,0,4,0"/>
+                <Button Style="{StaticResource Chrome}" Click="OnClose"/>
+            </StackPanel>
+
+            <Grid x:Name="Front"/>
         </Grid>
     </Border>
 </Window>

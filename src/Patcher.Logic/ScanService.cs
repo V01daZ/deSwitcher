@@ -23,6 +23,7 @@ namespace DeSwitcher.Patcher.Logic
         private Process process;
         private StreamWriter input;
         private int nextId;
+        private Func<bool> stopped = () => false;
 
         public ScanService(string compilerExe, IEnumerable<string> references, string cacheDir)
         {
@@ -32,12 +33,15 @@ namespace DeSwitcher.Patcher.Logic
             Directory.CreateDirectory(cacheDir);
         }
 
-        public List<ModScan> ScanAll(List<ModInfo> mods, GuardLists lists, GuardState state, string[] extraReferences = null, Action<int, int> onProgress = null)
+        public List<ModScan> ScanAll(List<ModInfo> mods, GuardLists lists, GuardState state, string[] extraReferences = null, Action<int, int> onProgress = null, Func<bool> stop = null)
         {
             var result = new List<ModScan>();
+            stopped = stop ?? (() => false);
             onProgress?.Invoke(0, mods.Count);
             foreach (var mod in mods)
             {
+                if (stopped())
+                    break;
                 try
                 {
                     result.Add(Scan(mod, lists, state, extraReferences));
@@ -55,40 +59,34 @@ namespace DeSwitcher.Patcher.Logic
         public ModScan Scan(ModInfo mod, GuardLists lists, GuardState state, string[] extraReferences = null)
         {
             string hash = ModHash.Compute(mod.Folder);
-            var findings = new List<Finding>();
+            byte[] assembly = null;
+            string[] sources = DeSwitcher.Core.SafeDir.ScriptEntries(mod.Scripts).Select(s => DeSwitcher.Core.SafeDir.ResolveScript(mod.Folder, s)).ToArray();
 
             if (mod.Scripts.Length > 0)
             {
-                string output = Path.Combine(cacheDir, hash + ".dll");
-                byte[] assembly = Build(mod, output, extraReferences);
+                assembly = Build(mod, sources, Path.Combine(cacheDir, ModJudge.Key(mod.Folder, hash, sources) + ".dll"), extraReferences);
                 if (assembly != null)
-                {
-                    findings.AddRange(CodeScanner.Scan(assembly));
                     hash = ModHash.Compute(mod.Folder);
-                }
-                else
-                {
-                    findings.Add(new Finding("compile-failed", Severity.Suspicious, mod.Name));
-                }
             }
-            if (!lists.Catalog.Mods.ContainsKey(hash) && !state.TrustedHashes.Contains(hash))
-                findings.AddRange(CodeScanner.ScanBundled(mod.Folder));
 
-            var verdict = Verdict.Evaluate(hash, mod.WorkshopId, mod.Name, findings, lists, state);
+            var verdict = ModJudge.Judge(mod.Folder, hash, sources, assembly, mod.WorkshopId, mod.Name, lists, state);
+            if (mod.Scripts.Length > 0 && assembly == null && (verdict.Status == ModStatus.Clean || verdict.Status == ModStatus.Suspicious))
+            {
+                verdict.Status = ModStatus.Suspicious;
+                verdict.Findings = verdict.Findings.Concat(new[] { new Finding("compile-failed", Severity.Suspicious, mod.Name) }).ToList();
+            }
             return new ModScan { Info = mod, Verdict = verdict };
         }
 
-        private byte[] Build(ModInfo mod, string output, string[] extraReferences)
+        private byte[] Build(ModInfo mod, string[] sources, string output, string[] extraReferences)
         {
             try
             {
-                string[] sources = DeSwitcher.Core.SafeDir.ScriptEntries(mod.Scripts)
-                    .Select(s => DeSwitcher.Core.SafeDir.ResolveScript(mod.Folder, s))
-                    .ToArray();
                 if (sources.Any(s => s == null))
                     return null;
-                if (File.Exists(output))
-                    return File.ReadAllBytes(output);
+                byte[] ready = File.Exists(output) ? File.ReadAllBytes(output) : null;
+                if (DeSwitcher.Core.PeFile.Whole(ready))
+                    return ready;
                 string[] refs = extraReferences == null ? references : references.Concat(extraReferences).ToArray();
                 var request = new JObject
                 {
@@ -101,7 +99,7 @@ namespace DeSwitcher.Patcher.Logic
                 };
                 EnsureStarted();
                 input.WriteLine(request.ToString(Newtonsoft.Json.Formatting.None));
-                string line = process.StandardOutput.ReadLine();
+                string line = Answer();
                 if (line == null)
                     return null;
                 var reply = JObject.Parse(line);
@@ -112,6 +110,20 @@ namespace DeSwitcher.Patcher.Logic
                 Stop();
                 return null;
             }
+        }
+
+        private string Answer()
+        {
+            var answer = process.StandardOutput.ReadLineAsync();
+            for (int i = 0; i < 300; i++)
+            {
+                if (answer.Wait(200))
+                    return answer.Result;
+                if (stopped())
+                    break;
+            }
+            process.Kill();
+            throw new TimeoutException();
         }
 
         private void EnsureStarted()

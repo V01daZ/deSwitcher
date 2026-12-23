@@ -14,14 +14,15 @@ namespace DeSwitcher.Runtime
         {
             if (assembly == null || metaData == null)
                 return false;
-            Type type = assembly.GetType(entryPoint);
-            MethodInfo method = type?.GetMethod(methodName, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-            if (method == null)
-                return false;
-
             try
             {
+                MethodInfo method = assembly.GetType(entryPoint)?.GetMethod(methodName, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+                if (method == null)
+                    return false;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
                 WithMetadata(metaData, () => method.Invoke(null, null));
+                if (watch.ElapsedMilliseconds > 2000)
+                    Log.Info("Slow mod: " + assembly.GetName().Name + " spent " + (watch.ElapsedMilliseconds / 1000f).ToString("0.0") + " s in " + methodName);
             }
             catch (Exception e)
             {

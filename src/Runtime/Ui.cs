@@ -4,17 +4,17 @@ namespace DeSwitcher.Runtime
 {
     internal static class Ui
     {
-        public static readonly Color Bg = Hex(0x22211E);
-        public static readonly Color Surface = Hex(0x2A2926);
-        public static readonly Color Border = Hex(0x3D3B37);
-        public static readonly Color Text = Hex(0xECE9E1);
-        public static readonly Color Dim = Hex(0xAAA79E);
-        public static readonly Color Muted = Hex(0x75736B);
+        public static readonly Color Bg = Color.black;
+        public static readonly Color Line = new Color(1f, 1f, 1f, 0.28f);
+        public static readonly Color Border = Hex(0x2D2D2D);
+        public static readonly Color Text = Color.white;
+        public static readonly Color Dim = Hex(0x9B9B9B);
+        public static readonly Color Muted = Hex(0x737373);
         public static readonly Color Amber = Hex(0xF1B84B);
-        public static readonly Color AmberHover = Hex(0xF6C56A);
-        public static readonly Color Ok = Hex(0x6FCF8E);
-        public static readonly Color Danger = Hex(0xE8796D);
-        public static readonly Color Trusted = Hex(0x8AB4F8);
+        public static readonly Color Warning = Hex(0xFF9423);
+        public static readonly Color Ok = Hex(0x5AFF23);
+        public static readonly Color Danger = Hex(0xFF2323);
+        public static readonly Color Trusted = Color.white;
 
         private static bool ready;
         public static GUIStyle Panel, Primary, Secondary, Title, Body, Small, Mono, Pill, ScrollBar, ScrollThumb;
@@ -24,19 +24,119 @@ namespace DeSwitcher.Runtime
             if (ready)
                 return;
             ready = true;
-            Panel = new GUIStyle { normal = { background = Rounded(Bg, Hex(0x34322E), 14) }, border = new RectOffset(14, 14, 14, 14), padding = new RectOffset(26, 26, 22, 22) };
-            Primary = Button(Amber, AmberHover, Amber, Hex(0x1B1A18));
-            Secondary = Button(Surface, Surface, Muted, Text);
-            Title = Label(18, Text, FontStyle.Bold);
-            Body = Label(13, Text, FontStyle.Normal);
+            Panel = new GUIStyle { normal = { background = Framed(Bg, Hex(0x474747)) }, border = new RectOffset(2, 2, 2, 2), padding = new RectOffset(26, 26, 22, 22) };
+            Primary = Secondary = new GUIStyle
+            {
+                normal = { background = Framed(Hex(0x0F0F0F), Hex(0x0F0F0F)), textColor = Text },
+                hover = { background = Framed(Hex(0x161616), Hex(0x161616)), textColor = Text },
+                active = { background = Framed(Hex(0x2D2D2D), Hex(0x2D2D2D)), textColor = Text },
+                border = new RectOffset(2, 2, 2, 2),
+                padding = new RectOffset(16, 16, 8, 8),
+                margin = new RectOffset(2, 2, 0, 0),
+                fontSize = 18,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+            Title = Label(22, Text, FontStyle.Normal);
+            Body = Label(18, Text, FontStyle.Normal);
             Body.wordWrap = true;
-            Small = Label(11, Dim, FontStyle.Normal);
-            Mono = Label(12, Muted, FontStyle.Normal);
-            ScrollBar = new GUIStyle { normal = { background = Rounded(Surface, Surface, 3) }, border = new RectOffset(3, 3, 3, 3), fixedWidth = 6, margin = new RectOffset(8, 0, 0, 0) };
-            ScrollThumb = new GUIStyle { normal = { background = Rounded(Muted, Muted, 3) }, hover = { background = Rounded(Dim, Dim, 3) }, active = { background = Rounded(Dim, Dim, 3) }, border = new RectOffset(3, 3, 3, 3), fixedWidth = 6 };
-            Pill = new GUIStyle { normal = { background = Rounded(new Color(0.106f, 0.102f, 0.094f, 0.92f), Hex(0x3D3B37), 10), textColor = Text },
-                hover = { background = Rounded(new Color(0.106f, 0.102f, 0.094f, 0.96f), Muted, 10), textColor = Text },
-                border = new RectOffset(10, 10, 10, 10), padding = new RectOffset(30, 14, 7, 7), fontSize = 12, alignment = TextAnchor.MiddleLeft };
+            Small = Label(14, Dim, FontStyle.Normal);
+            Mono = Label(16, Muted, FontStyle.Normal);
+            ScrollBar = new GUIStyle { normal = { background = Framed(Hex(0x1A1A1A), Hex(0x1A1A1A)) }, fixedWidth = 6, margin = new RectOffset(8, 0, 0, 0) };
+            ScrollThumb = new GUIStyle { normal = { background = Framed(Muted, Muted) }, hover = { background = Framed(Hex(0x6F6F6F), Hex(0x6F6F6F)) }, active = { background = Framed(Hex(0x5A5A5A), Hex(0x5A5A5A)) }, fixedWidth = 6 };
+            Pill = Label(14, Text, FontStyle.Normal);
+            Pill.padding = new RectOffset(36, 8, 6, 6);
+            Pill.alignment = TextAnchor.MiddleLeft;
+        }
+
+        private static GUIStyle oldBar, oldThumb;
+
+        public static Vector2 BeginScroll(Vector2 at)
+        {
+            oldBar = GUI.skin.verticalScrollbar;
+            oldThumb = GUI.skin.verticalScrollbarThumb;
+            GUI.skin.verticalScrollbar = ScrollBar;
+            GUI.skin.verticalScrollbarThumb = ScrollThumb;
+            return GUILayout.BeginScrollView(at, false, false, GUIStyle.none, ScrollBar, GUIStyle.none);
+        }
+
+        public static void EndScroll()
+        {
+            GUILayout.EndScrollView();
+            GUI.skin.verticalScrollbar = oldBar;
+            GUI.skin.verticalScrollbarThumb = oldThumb;
+        }
+
+        public static bool Button(string text, params GUILayoutOption[] options)
+        {
+            if (!GUILayout.Button(text, Secondary, options))
+                return false;
+            Blip();
+            return true;
+        }
+
+        public static bool Button(string text, Color color, params GUILayoutOption[] options)
+        {
+            Secondary.normal.textColor = Secondary.hover.textColor = Secondary.active.textColor = color;
+            bool pressed = Button(text, options);
+            Secondary.normal.textColor = Secondary.hover.textColor = Secondary.active.textColor = Text;
+            return pressed;
+        }
+
+        public static void Blip()
+        {
+            try
+            {
+                if (blip == null)
+                    blip = HarmonyLib.AccessTools.Method(GameTypes.Find("UISoundBehaviour"), "Blip");
+                var main = HarmonyLib.AccessTools.Field(GameTypes.Find("UISoundBehaviour"), "Main")?.GetValue(null) as Object;
+                if (main != null)
+                    blip?.Invoke(main, null);
+            }
+            catch (System.Exception e)
+            {
+                Log.Warn("Button sound failed: " + e.Message);
+            }
+        }
+
+        private static System.Reflection.MethodInfo blip;
+
+        public static void Outlined(Rect r, string text, GUIStyle style, Color color)
+        {
+            var old = style.normal.textColor;
+            style.normal.textColor = new Color(0f, 0f, 0f, color.a);
+            foreach (var d in Around)
+                GUI.Label(new Rect(r.x + d.x, r.y + d.y, r.width, r.height), text, style);
+            style.normal.textColor = color;
+            GUI.Label(r, text, style);
+            style.normal.textColor = old;
+        }
+
+        private static readonly Vector2[] Around =
+        {
+            new Vector2(-1f, 0f), new Vector2(1f, 0f), new Vector2(0f, -1f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 2f)
+        };
+
+        private static Vector2 moved;
+        private static bool dragging;
+
+        public static string Cut(string text, int most) =>
+            text == null ? "" : text.Length <= most ? text : text.Substring(0, most) + "...";
+
+        public static Rect Window(float w, float h)
+        {
+            var box = new Rect((W - w) / 2f + moved.x, (H - h) / 2f + moved.y, w, h);
+            var e = Event.current;
+            if (e.type == EventType.MouseDown && e.button == 0 && box.Contains(e.mousePosition) && e.mousePosition.y < box.y + 60f)
+                dragging = true;
+            else if (e.rawType == EventType.MouseUp)
+                dragging = false;
+            else if (e.type == EventType.MouseDrag && dragging)
+                moved += e.delta;
+            moved.x = Mathf.Clamp(moved.x, -Mathf.Max(0f, (W - w) / 2f), Mathf.Max(0f, (W - w) / 2f));
+            moved.y = Mathf.Clamp(moved.y, -Mathf.Max(0f, (H - h) / 2f), Mathf.Max(0f, (H - h) / 2f));
+            GUI.Box(box, GUIContent.none, Panel);
+            return box;
         }
 
         public static float S => Mathf.Clamp(Screen.height / 900f, 1f, 3f);
@@ -51,7 +151,7 @@ namespace DeSwitcher.Runtime
 
         public static void Overlay()
         {
-            GUI.color = new Color(0f, 0f, 0f, 0.72f);
+            GUI.color = new Color(0f, 0f, 0f, 0.5f);
             GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
@@ -64,7 +164,6 @@ namespace DeSwitcher.Runtime
             GUI.color = old;
         }
 
-        private static Texture2D circle;
         private static Texture2D switchTex, switchOffTex, glowTex;
 
         private static readonly string[] SwitchRows =
@@ -158,7 +257,6 @@ namespace DeSwitcher.Runtime
             GUI.color = c;
             GUI.DrawTexture(r, Switch);
             GUI.color = old;
-            WinterUi.IconSnow(r);
         }
 
         public static void Header(string text, GUIStyle style)
@@ -171,52 +269,16 @@ namespace DeSwitcher.Runtime
             GUILayout.EndHorizontal();
         }
 
-        public static void Dot(Rect r, Color c)
-        {
-            if (circle == null)
-                circle = Rounded(Color.white, Color.white, 4);
-            var old = GUI.color;
-            GUI.color = c;
-            GUI.DrawTexture(r, circle);
-            GUI.color = old;
-        }
-
         private static GUIStyle Label(int size, Color color, FontStyle style) =>
             new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = style, normal = { textColor = color } };
 
-        private static GUIStyle Button(Color fill, Color hover, Color hoverBorder, Color text) =>
-            new GUIStyle
-            {
-                normal = { background = Rounded(fill, fill == Amber ? fill : Border, 11), textColor = text },
-                hover = { background = Rounded(hover, fill == Amber ? hover : hoverBorder, 11), textColor = text },
-                active = { background = Rounded(fill, fill == Amber ? fill : hoverBorder, 11), textColor = text },
-                border = new RectOffset(11, 11, 11, 11),
-                padding = new RectOffset(16, 16, 9, 9),
-                margin = new RectOffset(5, 5, 0, 0),
-                fontSize = 13,
-                fontStyle = fill == Amber ? FontStyle.Bold : FontStyle.Normal,
-                alignment = TextAnchor.MiddleCenter
-            };
-
-        private static Texture2D Rounded(Color fill, Color edge, int radius)
+        private static Texture2D Framed(Color fill, Color edge)
         {
-            int size = radius * 2 + 2;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-            var px = new Color[size * size];
-            float r = radius;
+            const int size = 8;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
-                {
-                    float qx = Mathf.Abs(x + 0.5f - size / 2f) - (size / 2f - r);
-                    float qy = Mathf.Abs(y + 0.5f - size / 2f) - (size / 2f - r);
-                    float dist = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
-                    float alpha = Mathf.Clamp01(0.5f - dist);
-                    float edgeMix = Mathf.Clamp01(dist + 1.5f);
-                    var c = Color.Lerp(fill, edge, edgeMix);
-                    c.a *= alpha;
-                    px[y * size + x] = c;
-                }
-            tex.SetPixels(px);
+                    tex.SetPixel(x, y, x < 2 || y < 2 || x >= size - 2 || y >= size - 2 ? edge : fill);
             tex.Apply();
             return tex;
         }

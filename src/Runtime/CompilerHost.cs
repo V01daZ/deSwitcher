@@ -27,6 +27,8 @@ namespace DeSwitcher.Runtime
         private static readonly SemaphoreSlim Slots = new SemaphoreSlim(Workers, Workers);
         private static readonly ConcurrentDictionary<string, object> OutputLocks = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
         private static int nextId;
+        private static volatile bool answered;
+        private static volatile bool inGame = InGameCompiler.Wine != null;
 
         public static string ExePath => Path.Combine(Bootstrap.HomeDir, "Compiler", "deSwitcher.Compiler.exe");
 
@@ -38,9 +40,20 @@ namespace DeSwitcher.Runtime
                 Worker worker = null;
                 try
                 {
+                    if (inGame)
+                        return InGameCompiler.Compile(assemblyName, sources, references, output, rewrites);
                     if (!Idle.TryTake(out worker))
                         worker = new Worker();
-                    return worker.Compile(assemblyName, sources, references, output, rewrites);
+                    var outcome = worker.Compile(assemblyName, sources, references, output, rewrites);
+                    if (outcome != null)
+                    {
+                        answered = true;
+                        return outcome;
+                    }
+                    if (answered)
+                        return new CompileOutcome { Errors = { "deSwitcher: the compiler stopped on this mod. Press Check in the mods menu to try again" } };
+                    inGame = true;
+                    return InGameCompiler.Compile(assemblyName, sources, references, output, rewrites);
                 }
                 finally
                 {
@@ -94,11 +107,9 @@ namespace DeSwitcher.Runtime
                     {
                         Log.Warn("Compiler call failed: " + e.Message);
                         Stop();
-                        if (attempt == 1)
-                            return new CompileOutcome { Errors = { "deSwitcher compiler is not available: " + e.Message } };
                     }
                 }
-                return new CompileOutcome();
+                return null;
             }
 
             private string ReadReply()

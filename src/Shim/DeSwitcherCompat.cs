@@ -6,6 +6,9 @@ public static class DeSwitcherCompat
 {
     public static Action<SpawnableAsset, GameObject> BeforeSpawn;
     public static Action<SpawnableAsset, GameObject> AfterSpawn;
+    public static Action FillCatalog;
+
+    public static void ApplyModifications() => FillCatalog?.Invoke();
 
     public static void PerformBeforeSpawn(SpawnableAsset asset, GameObject instance) => BeforeSpawn?.Invoke(asset, instance);
 

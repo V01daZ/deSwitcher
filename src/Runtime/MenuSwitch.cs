@@ -299,6 +299,7 @@ namespace DeSwitcher.Runtime
             button.targetGraphic = icon;
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(Toggle);
+            button.onClick.AddListener(Ui.Blip);
             return true;
         }
 

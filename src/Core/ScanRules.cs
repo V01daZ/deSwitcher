@@ -102,7 +102,8 @@ namespace DeSwitcher.Core
             "System.Type::GetMethod", "System.Type::GetMethods", "System.Type::GetMember", "System.Type::GetMembers", "System.Type::InvokeMember",
             "System.Type::GetConstructor", "System.Type::GetConstructors",
             "System.Reflection.RuntimeReflectionExtensions::GetRuntimeMethod", "System.Reflection.RuntimeReflectionExtensions::GetRuntimeMethods",
-            "System.Reflection.TypeInfo::GetDeclaredMethod", "System.Reflection.TypeInfo::GetDeclaredMethods", "System.Reflection.TypeInfo::get_DeclaredMethods"
+            "System.Reflection.TypeInfo::GetDeclaredMethod", "System.Reflection.TypeInfo::GetDeclaredMethods", "System.Reflection.TypeInfo::get_DeclaredMethods",
+            "Microsoft.CSharp.RuntimeBinder.Binder::InvokeMember"
         };
 
         public static readonly HashSet<string> RiskyTypeTokens = new HashSet<string>(StringComparer.Ordinal)
@@ -118,7 +119,12 @@ namespace DeSwitcher.Core
 
         public static readonly HashSet<string> HiddenCallNames = new HashSet<string>(StringComparer.Ordinal)
         {
-            "OpenLocal", "HttpDownload", "HttpPost", "HttpGet"
+            "OpenLocal", "HttpDownload", "HttpPost", "HttpGet", "TypeNameHandling", "ItemTypeNameHandling"
+        };
+
+        public static readonly HashSet<string> TypeNameSettings = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "TypeNameHandling", "ItemTypeNameHandling"
         };
 
         public static readonly HashSet<string> RiskyMethodNames = new HashSet<string>(StringComparer.Ordinal)
@@ -175,7 +181,8 @@ namespace DeSwitcher.Core
         {
             "System.Reflection.MethodBase::Invoke", "System.Reflection.MethodInfo::Invoke", "System.Reflection.ConstructorInfo::Invoke",
             "System.Type::InvokeMember", "System.Delegate::CreateDelegate", "System.Reflection.MethodInfo::CreateDelegate",
-            "System.Reflection.FieldInfo::SetValue", "System.Reflection.PropertyInfo::SetValue"
+            "System.Reflection.FieldInfo::SetValue", "System.Reflection.PropertyInfo::SetValue",
+            "System.Delegate::DynamicInvoke", "Microsoft.CSharp.RuntimeBinder.Binder::InvokeMember"
         };
 
         public static readonly HashSet<string> TypeByNameMethods = new HashSet<string>(StringComparer.Ordinal)

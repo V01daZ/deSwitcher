@@ -26,6 +26,13 @@ namespace DeSwitcher.Setup
                 Shutdown(Installer.Install(e.Args[1], Package.Open()).ExitCode);
                 return;
             }
+            DispatcherUnhandledException += (s, x) =>
+            {
+                x.Handled = true;
+                MessageBox.Show(Words.Get("help") + "\n\n" + x.Exception.GetType().Name + ": " + x.Exception.Message, "deSwitcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+                if (MainWindow == null || !MainWindow.IsLoaded)
+                    Shutdown(1);
+            };
             new MainWindow().Show();
         }
     }

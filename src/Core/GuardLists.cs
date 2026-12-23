@@ -22,6 +22,7 @@ namespace DeSwitcher.Core
     public sealed class ProtectedMods
     {
         public Dictionary<string, string> Names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, HashSet<string>> Prints = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         public string LicenceModulusB64;
     }
 
@@ -167,6 +168,9 @@ namespace DeSwitcher.Core
             var root = Parse(data);
             var p = new ProtectedMods();
             Fill(root, "mods", p.Names);
+            if (root?["prints"] is JObject prints)
+                foreach (var mod in prints.Properties())
+                    p.Prints[mod.Name] = new HashSet<string>(ModText.List(mod.Value), StringComparer.OrdinalIgnoreCase);
             if (root?["key"] != null && root["key"].Type == JTokenType.String)
                 p.LicenceModulusB64 = (string)root["key"];
             return p;

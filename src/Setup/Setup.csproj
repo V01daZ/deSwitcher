@@ -17,8 +17,8 @@
     <Resource Include="..\Patcher\Assets\PressStart2P-Regular.ttf" Link="Assets\PressStart2P-Regular.ttf" />
     <Resource Include="..\Patcher\Assets\app.ico" Link="Assets\app.ico" />
     <Page Include="..\Patcher\Theme.xaml" Link="Theme.xaml" />
-    <Compile Include="..\Patcher\Views\SnowFall.cs" Link="SnowFall.cs" />
-    <Compile Include="..\Runtime\Winter.cs" Link="Winter.cs" />
+    <Compile Include="..\Patcher\Views\Look.cs" Link="Look.cs" />
+    <Compile Include="..\Patcher\Views\SwitchLogo.cs" Link="SwitchLogo.cs" />
     <Compile Include="..\Core\Signature.cs" Link="Signature.cs" />
     <Compile Include="..\Boot\UpdateKey.cs" Link="UpdateKey.cs" />
   </ItemGroup>

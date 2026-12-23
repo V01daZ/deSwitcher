@@ -1,5 +1,7 @@
+using System;
 using System.IO;
-using System.Linq;
+using DeSwitcher.Core;
+using DeSwitcher.Runtime;
 using Newtonsoft.Json.Linq;
 
 namespace DeSwitcher.Modes
@@ -39,27 +41,27 @@ namespace DeSwitcher.Modes
             {
                 return null;
             }
-            string[] scripts = (j["Scripts"] as JArray)?.Select(s => (string)s).ToArray() ?? new string[0];
+            string[] scripts = ModText.List(j["Scripts"]);
             if (scripts.Length == 0)
                 return null;
             return new CSharpModInfo
             {
                 Folder = folder,
-                Name = (string)j["Name"] ?? new DirectoryInfo(folder).Name,
-                Identifier = (string)j["UGCIdentity"] ?? (string)j["Name"] ?? new DirectoryInfo(folder).Name,
-                Authors = new[] { (string)j["Author"] ?? "" },
-                Summary = (string)j["Description"] ?? "",
-                Version = (string)j["ModVersion"] ?? "1.0",
-                GameVersion = (string)j["GameVersion"] ?? "",
-                Tags = (j["Tags"] as JArray)?.Select(t => (string)t).ToArray() ?? new string[0],
+                Name = ModText.Filled(j["Name"], new DirectoryInfo(folder).Name),
+                Identifier = ModText.Of(j["UGCIdentity"]) ?? ModText.Filled(j["Name"], new DirectoryInfo(folder).Name),
+                Authors = new[] { ModText.Of(j["Author"]) ?? "" },
+                Summary = ModText.Of(j["Description"]) ?? "",
+                Version = ModText.Filled(j["ModVersion"], "1.0"),
+                GameVersion = ModText.Of(j["GameVersion"]) ?? "",
+                Tags = ModText.List(j["Tags"]),
                 Dependencies = new string[0],
                 LoadBefore = new string[0],
                 LoadAfter = new string[0],
-                EntryPoint = (string)j["EntryPoint"] ?? "Mod.Mod",
-                AssemblyName = (string)j["AssemblyName"],
+                EntryPoint = ModText.Filled(j["EntryPoint"], "Mod.Mod"),
+                AssemblyName = ModText.Filled(j["AssemblyName"], null),
                 Scripts = scripts,
-                Active = (bool?)j["Active"] ?? true,
-                ThumbnailPath = (string)j["ThumbnailPath"] ?? "thumb.png",
+                Active = ModText.On(j["Active"]),
+                ThumbnailPath = ModText.Filled(j["ThumbnailPath"], "thumb.png"),
             };
         }
 
@@ -70,10 +72,12 @@ namespace DeSwitcher.Modes
             {
                 var j = JObject.Parse(File.ReadAllText(file));
                 j["Active"] = Active;
-                File.WriteAllText(file, j.ToString());
+                SafeFile.Write(file, j.ToString());
             }
-            catch
+            catch (Exception e)
             {
+                Log.Warn("Choice for " + Name + " not saved: " + e.Message);
+                ModReport.Say("не получилось запомнить выбор для " + Name + ": файл mod.json занят или закрыт для записи", "the choice for " + Name + " was not saved: mod.json is in use or write-protected");
             }
         }
     }

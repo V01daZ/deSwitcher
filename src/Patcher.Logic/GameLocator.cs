@@ -24,9 +24,10 @@ namespace DeSwitcher.Patcher.Logic
                     foreach (Match m in Regex.Matches(File.ReadAllText(vdf), "\"path\"\\s+\"([^\"]+)\""))
                         libraries.Add(m.Groups[1].Value.Replace(@"\\", @"\"));
             }
-            return libraries
+            string found = libraries
                 .Select(l => Path.Combine(l, "steamapps", "common", "People Playground"))
                 .FirstOrDefault(IsGame);
+            return found == null ? null : Path.GetFullPath(found);
         }
 
         public static bool IsGame(string dir) =>

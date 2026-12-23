@@ -33,6 +33,8 @@ namespace DeSwitcher.Runtime
             Ru = Health.IsRussian(homeDir);
             Log.Init(homeDir);
             Log.Info("deSwitcher runtime starting");
+            if (InGameCompiler.Wine != null)
+                Log.Info("Linux: Wine " + InGameCompiler.Wine);
 
             string guardError = null;
             CrashGuard.Init();
@@ -78,6 +80,7 @@ namespace DeSwitcher.Runtime
             try
             {
                 var harmony = new Harmony("com.deswitchstudio.deswitcher");
+                ModSupport.Apply(harmony, game, GameDll);
                 string dll = Shape == Shape.Registry ? "deSwitcher.Modes.dll" : "deSwitcher.Legacy.dll";
                 string missing = DeSwitcher.Boot.MixedFiles.MissingFor(homeDir, dll, Shape == Shape.Registry);
                 if (missing != null)

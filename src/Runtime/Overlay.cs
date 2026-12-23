@@ -57,8 +57,11 @@ namespace DeSwitcher.Runtime
 
         private void Update()
         {
-            if (listOpen && Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                crashSeen |= CrashShown;
                 listOpen = false;
+            }
             WindowOpen = InMenu && (CrashShown || welcome || listOpen);
             if (welcomeChecked || ModReport.Busy || !InMenu || Time.realtimeSinceStartup < 3f)
                 return;
@@ -85,6 +88,9 @@ namespace DeSwitcher.Runtime
                 DrawList();
         }
 
+        private const float Closed = 34f, Slide = 0.22f, Linger = 5f;
+        private float open = 1f, calmSince;
+
         private void DrawBadge()
         {
             var mods = ModReport.Snapshot();
@@ -100,21 +106,67 @@ namespace DeSwitcher.Runtime
                 text = "deSwitcher " + Bootstrap.Version + "  ·  " + mods.Count(m => m.Loaded) + (ru ? " модов  ·  защита вкл" : " mods  ·  protected") + News();
 
             var size = Ui.Pill.CalcSize(new GUIContent(text));
-            var rect = new Rect(16, Ui.H - 16 - size.y, size.x, size.y);
-            if (GUI.Button(rect, text, Ui.Pill) && !ModReport.Busy)
-                listOpen = !listOpen;
-            Ui.Icon(new Rect(rect.x + 10, rect.y + rect.height / 2f - 4.5f, 16, 9), Bootstrap.GuardReady && !broken ? Ui.Amber : Ui.Danger);
-            WinterUi.Cap(rect, 8f);
+            float slide = open * open * (3f - 2f * open);
+            var rect = new Rect(8, Ui.H - 12 - size.y, Mathf.Lerp(Closed, size.x + 8f, slide), size.y);
+            bool over = rect.Contains(Event.current.mousePosition);
+            if (ModReport.Busy)
+                calmSince = Time.unscaledTime;
+            if (Event.current.type == EventType.Repaint)
+            {
+                bool show = over || broken || ModReport.Busy || !Bootstrap.GuardReady || ModReport.Notice(ru) != null || Time.unscaledTime - calmSince < Linger;
+                open = Mathf.MoveTowards(open, show ? 1f : 0f, Time.unscaledDeltaTime / Slide);
+                Ui.Fill(rect, new Color(0.07f, 0.07f, 0.075f, 0.94f * slide));
+            }
+            if (GUI.Button(rect, GUIContent.none, GUIStyle.none) && !ModReport.Busy)
+            {
+                Ui.Blip();
+                Click(broken);
+            }
+            if (slide > 0f)
+            {
+                float shade = over && !ModReport.Busy ? 0.753f : 1f;
+                GUI.BeginClip(rect);
+                Ui.Outlined(new Rect(0, 0, size.x, size.y), text, Ui.Pill, new Color(shade, shade, shade, slide));
+                GUI.EndClip();
+            }
+            Ui.Icon(new Rect(rect.x + 4, rect.y + rect.height / 2f - 7f, 24.5f, 14f), Bootstrap.GuardReady && !broken ? Ui.Amber : Ui.Danger);
+            if (slide < 1f && (ModUpdates.NewSelfVersion != null || ModUpdates.Count > 0))
+                Ui.Fill(new Rect(rect.x + 27f, rect.y + rect.height / 2f - 11f, 5f, 5f), new Color(0.05f, 0.85f, 0.05f, 1f - slide));
             if (ModReport.Busy && ModReport.Total > 0)
             {
-                float w = rect.width - 24;
-                Ui.Fill(new Rect(rect.x + 12, rect.yMax - 4, w, 2), Ui.Border);
-                Ui.Fill(new Rect(rect.x + 12, rect.yMax - 4, w * ModReport.Done / ModReport.Total, 2), Ui.Amber);
+                float w = rect.width - 36;
+                Ui.Fill(new Rect(rect.x + 36, rect.yMax, w, 3), Ui.Border);
+                Ui.Fill(new Rect(rect.x + 36, rect.yMax, w * ModReport.Done / ModReport.Total, 3), Color.white);
+            }
+        }
+
+        private void Click(bool broken)
+        {
+            if (listOpen || broken || ModUpdates.NewSelfVersion != null || ModUpdates.Count > 0 || !File.Exists(LauncherExe) || InGameCompiler.Wine != null)
+                listOpen = !listOpen;
+            else
+                OpenLauncher();
+        }
+
+        private static void OpenLauncher()
+        {
+            if (!File.Exists(LauncherExe))
+                return;
+            try
+            {
+                System.Diagnostics.Process.Start(LauncherExe);
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Launcher start failed: " + e.Message);
             }
         }
 
         private string News()
         {
+            string notice = ModReport.Notice(ru);
+            if (notice != null)
+                return "  ·  " + notice;
             if (updatedTo != null)
                 return ru ? "  ·  обновлён" : "  ·  just updated";
             if (ModUpdates.NewSelfVersion != null)
@@ -133,8 +185,8 @@ namespace DeSwitcher.Runtime
                 default: text = (ru ? "обновить до " : "update to ") + update.Version; break;
             }
             if (update.State == UpdateState.Downloading || update.State == UpdateState.Ready)
-                GUILayout.Label(text, new GUIStyle(Ui.Small) { normal = { textColor = Ui.Amber }, alignment = TextAnchor.MiddleRight }, GUILayout.Width(130), GUILayout.Height(32));
-            else if (GUILayout.Button(text, new GUIStyle(Ui.Secondary) { fontSize = 11 }, GUILayout.Width(130), GUILayout.Height(24)))
+                GUILayout.Label(text, new GUIStyle(Ui.Small) { normal = { textColor = Ui.Warning }, alignment = TextAnchor.MiddleRight }, GUILayout.Width(170), GUILayout.Height(32));
+            else if (GUILayout.Button(text, new GUIStyle(Ui.Secondary) { fontSize = 14 }, GUILayout.Width(170), GUILayout.Height(30)))
                 ModUpdates.Start(update);
         }
 
@@ -145,10 +197,7 @@ namespace DeSwitcher.Runtime
             int blocked = mods.Count(m => !m.Loaded && !m.Failed);
 
             Ui.Overlay();
-            var box = Center(440, migrated ? 230 : 200);
-            GUI.Box(box, GUIContent.none, Ui.Panel);
-            WinterUi.Fall(box);
-            WinterUi.Cap(box, 12f);
+            var box = Ui.Window(640, migrated ? 290 : 250);
             GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
             Ui.Header(ru ? "deswitcher включён" : "deswitcher is on", Ui.Title);
             GUILayout.Space(8);
@@ -158,11 +207,11 @@ namespace DeSwitcher.Runtime
             if (migrated)
                 GUILayout.Label(ru ? "Старая версия deSwitcher снята, файлы игры снова оригинальные." : "The old deSwitcher patch was removed, your game files are original again.", Ui.Body);
             GUILayout.Space(4);
-            GUILayout.Label(ru ? "Нажмите на плашку deSwitcher внизу слева, чтобы увидеть список модов." : "Click the deSwitcher badge in the bottom left to see your mods.", Ui.Small);
+            GUILayout.Label(ru ? "Нажмите на плашку deSwitcher внизу слева, чтобы открыть лаунчер." : "Click the deSwitcher badge in the bottom left to open the launcher.", Ui.Small);
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(ru ? "Понятно" : "Got it", Ui.Primary, GUILayout.Width(120), GUILayout.Height(36)))
+            if (Ui.Button(ru ? "Понятно" : "Got it", GUILayout.Width(170), GUILayout.Height(42)))
             {
                 welcome = false;
                 try
@@ -184,10 +233,12 @@ namespace DeSwitcher.Runtime
         {
             string names;
             lock (CrashGuard.SkippedNow)
-                names = string.Join(", ", CrashGuard.SkippedNow);
+            {
+                int more = CrashGuard.SkippedNow.Count - 4;
+                names = string.Join(", ", CrashGuard.SkippedNow.Take(4).Select(n => Ui.Cut(n, 40))) + (more > 0 ? (ru ? " и ещё " : " and ") + more + (ru ? "" : " more") : "");
+            }
             Ui.Overlay();
-            var box = Center(460, 220);
-            GUI.Box(box, GUIContent.none, Ui.Panel);
+            var box = Ui.Window(640, 260);
             GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
             Ui.Header(ru ? "мод отключён" : "mod turned off", new GUIStyle(Ui.Title) { normal = { textColor = Ui.Danger } });
             GUILayout.Space(8);
@@ -196,13 +247,13 @@ namespace DeSwitcher.Runtime
                 : names + " closed the game twice in a row, so it was not loaded this time. Your other mods work.", Ui.Body);
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(ru ? "Загрузить в следующий раз" : "Load it next time", Ui.Secondary, GUILayout.Height(36)))
+            if (Ui.Button(ru ? "Загрузить в следующий раз" : "Load it next time", GUILayout.Height(42)))
             {
                 CrashGuard.Forgive();
                 crashSeen = true;
             }
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("OK", Ui.Primary, GUILayout.Width(100), GUILayout.Height(36)))
+            if (Ui.Button("OK", GUILayout.Width(100), GUILayout.Height(42)))
                 crashSeen = true;
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
@@ -212,10 +263,7 @@ namespace DeSwitcher.Runtime
         {
             var mods = ModReport.Snapshot();
             Ui.Overlay();
-            var box = Center(500, Mathf.Min(Ui.H - 80, 200 + Mathf.Max(1, mods.Count) * 33));
-            GUI.Box(box, GUIContent.none, Ui.Panel);
-            WinterUi.Fall(box);
-            WinterUi.Cap(box, 12f);
+            var box = Ui.Window(760, Mathf.Min(Ui.H - 80, 230 + Mathf.Max(1, mods.Count) * 33));
             GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
             GUILayout.BeginHorizontal();
             Ui.Header(ru ? "моды" : "mods", Ui.Title);
@@ -235,17 +283,13 @@ namespace DeSwitcher.Runtime
                 GUILayout.Label(ru
                     ? "Вышел deSwitcher " + ModUpdates.NewSelfVersion + ". Подпишитесь на него в мастерской Steam, и он будет обновляться сам."
                     : "deSwitcher " + ModUpdates.NewSelfVersion + " is out. Subscribe to it in the Steam Workshop and it will update by itself.",
-                    new GUIStyle(Ui.Body) { normal = { textColor = Ui.Amber } });
-                if (GUILayout.Button(ru ? "Скачать" : "Download", Ui.Secondary, GUILayout.Width(110), GUILayout.Height(30)))
+                    new GUIStyle(Ui.Body) { normal = { textColor = Ui.Warning } });
+                if (Ui.Button(ru ? "Скачать" : "Download", GUILayout.Width(150), GUILayout.Height(36)))
                     ModUpdates.OpenSelfPage();
                 GUILayout.EndHorizontal();
                 GUILayout.Space(8);
             }
-            var skinBar = GUI.skin.verticalScrollbar;
-            var skinThumb = GUI.skin.verticalScrollbarThumb;
-            GUI.skin.verticalScrollbar = Ui.ScrollBar;
-            GUI.skin.verticalScrollbarThumb = Ui.ScrollThumb;
-            scroll = GUILayout.BeginScrollView(scroll, false, false, GUIStyle.none, Ui.ScrollBar, GUIStyle.none);
+            scroll = Ui.BeginScroll(scroll);
             if (mods.Count == 0)
                 GUILayout.Label(ru ? "Модов пока нет." : "No mods yet.", Ui.Small);
             foreach (var m in mods)
@@ -258,30 +302,20 @@ namespace DeSwitcher.Runtime
                     DrawUpdate(update);
                 var (tag, color) = Tag(m);
                 var style = new GUIStyle(Ui.Small) { normal = { textColor = color }, alignment = TextAnchor.MiddleRight };
-                GUILayout.Label(tag, style, GUILayout.Width(110), GUILayout.Height(32));
+                GUILayout.Label(tag, style, GUILayout.Width(170), GUILayout.Height(32));
                 GUILayout.Space(10);
                 GUILayout.EndHorizontal();
                 Ui.Fill(GUILayoutUtility.GetRect(1, 1, GUILayout.ExpandWidth(true)), new Color(1f, 1f, 1f, 0.07f));
             }
-            GUILayout.EndScrollView();
-            GUI.skin.verticalScrollbar = skinBar;
-            GUI.skin.verticalScrollbarThumb = skinThumb;
+            Ui.EndScroll();
             GUILayout.Space(14);
             GUILayout.BeginHorizontal();
-            if (File.Exists(LauncherExe) && GUILayout.Button(ru ? "Открыть лаунчер" : "Open launcher", Ui.Secondary, GUILayout.Height(36)))
-            {
-                try
-                {
-                    System.Diagnostics.Process.Start(LauncherExe);
-                }
-                catch (Exception e)
-                {
-                    Log.Warn("Launcher start failed: " + e.Message);
-                }
-            }
+            if (File.Exists(LauncherExe) && Ui.Button(ru ? "Открыть лаунчер" : "Open launcher", GUILayout.Height(42)))
+                OpenLauncher();
+            if (AutoRefresh.Supported && Ui.Button((ru ? "Без перезапуска: " : "No restart: ") + (AutoRefresh.On ? (ru ? "вкл" : "on") : (ru ? "выкл" : "off")), GUILayout.Height(42)))
+                AutoRefresh.On = !AutoRefresh.On;
             GUILayout.FlexibleSpace();
-            bool close = GUILayout.Button(ru ? "Закрыть" : "Close", Ui.Primary, GUILayout.Width(120), GUILayout.Height(36));
-            WinterUi.Cap(GUILayoutUtility.GetLastRect(), 7f);
+            bool close = Ui.Button(ru ? "Закрыть" : "Close", GUILayout.Width(170), GUILayout.Height(42));
             if (close)
                 listOpen = false;
             GUILayout.EndHorizontal();
@@ -293,11 +327,11 @@ namespace DeSwitcher.Runtime
             if (m.Crashed)
                 return (ru ? "отключён" : "turned off", Ui.Danger);
             if (m.Problem == "Archive")
-                return (ru ? "не распакован" : "not unpacked", Ui.Amber);
+                return (ru ? "не распакован" : "not unpacked", Ui.Warning);
             if (m.Problem == "BrokenJson")
-                return (ru ? "сломан mod.json" : "broken mod.json", Ui.Amber);
+                return (ru ? "сломан mod.json" : "broken mod.json", Ui.Warning);
             if (m.Problem == "NoJson")
-                return (ru ? "нет mod.json" : "no mod.json", Ui.Amber);
+                return (ru ? "нет mod.json" : "no mod.json", Ui.Warning);
             if (m.Failed)
                 return (ru ? "ошибка" : "error", Ui.Muted);
             if (m.Status == ModStatus.Tampered)
@@ -306,14 +340,13 @@ namespace DeSwitcher.Runtime
                 return (ru ? "заблокирован" : "blocked", Ui.Danger);
             switch (m.Status)
             {
-                case ModStatus.FromSite: return (ru ? "с сайта" : "from site", Ui.Amber);
+                case ModStatus.FromSite: return (ru ? "с сайта" : "from site", Ui.Ok);
                 case ModStatus.Trusted: return (ru ? "доверенный" : "trusted", Ui.Trusted);
-                case ModStatus.Suspicious: return (ru ? "подозрительный" : "suspicious", Ui.Amber);
+                case ModStatus.Suspicious: return (ru ? "подозрительный" : "suspicious", Ui.Warning);
                 case ModStatus.Dangerous: return (ru ? "опасный, разрешён" : "dangerous, allowed", Ui.Danger);
                 default: return (ru ? "чисто" : "clean", Ui.Ok);
             }
         }
 
-        private static Rect Center(float w, float h) => new Rect((Ui.W - w) / 2f, (Ui.H - h) / 2f, w, h);
     }
 }

@@ -8,6 +8,7 @@ namespace DeSwitcher.Runtime
 {
     public static class Guard
     {
+        private const int FirstWait = 8;
         private static readonly object Gate = new object();
         public static GuardLists Lists { get; private set; } = GuardLists.Empty;
         public static GuardState State { get; private set; } = new GuardState();
@@ -21,16 +22,30 @@ namespace DeSwitcher.Runtime
                 State = GuardState.Load(stateDir);
                 Lists = GuardLists.Load(stateDir, Offline);
             }
+            if (!File.Exists(Path.Combine(stateDir, "lists", "blocklist.json")))
+                patience = DateTime.UtcNow.AddSeconds(FirstWait);
             new Thread(Refresh) { IsBackground = true }.Start();
         }
 
-        public static void Trust(string hash)
+        private static readonly ManualResetEvent Settled = new ManualResetEvent(false);
+        private static DateTime patience;
+
+        public static volatile int Version;
+
+        public static void Settle()
+        {
+            int left = (int)(patience - DateTime.UtcNow).TotalMilliseconds;
+            if (left > 0)
+                Settled.WaitOne(left);
+        }
+
+        public static void Trust(params string[] hashes)
         {
             lock (Gate)
             {
                 var next = new GuardState();
                 next.TrustedHashes.UnionWith(State.TrustedHashes);
-                next.TrustedHashes.Add(hash);
+                next.TrustedHashes.UnionWith(System.Linq.Enumerable.Where(hashes, h => !string.IsNullOrEmpty(h)));
                 State = next;
                 next.Save(StateDir);
             }
@@ -43,11 +58,16 @@ namespace DeSwitcher.Runtime
                 var fresh = GuardLists.Load(StateDir, Download);
                 lock (Gate)
                     Lists = fresh;
+                Version++;
                 Log.Info("Guard lists: blocklist " + fresh.Blocklist.Hashes.Count + " hashes, " + fresh.Blocklist.Names.Count + " names, catalog " + fresh.Catalog.Mods.Count + " mods, fresh=" + fresh.Fresh);
             }
             catch (Exception e)
             {
                 Log.Warn("Guard refresh failed: " + e.Message);
+            }
+            finally
+            {
+                Settled.Set();
             }
         }
 

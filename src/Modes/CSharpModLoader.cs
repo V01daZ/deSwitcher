@@ -19,6 +19,7 @@ namespace DeSwitcher.Modes
         public object GameMeta;
         public bool MetaTried;
         public string Hash;
+        public string Plain;
         public bool Initialised;
         public bool MainDone;
         public bool OnLoadTried;
@@ -65,14 +66,14 @@ namespace DeSwitcher.Modes
             public bool Compiled;
         }
 
-        internal PreparedMod Prepare(IModSource source, DirectoryInfo directory, string workshopItem)
+        internal PreparedMod Prepare(IModSource source, DirectoryInfo directory, string workshopItem, bool again = false)
         {
             var info = CSharpModInfo.Read(directory.FullName);
             if (info == null)
                 return null;
             info.WorkshopItem = workshopItem;
 
-            if (all.Any(m => string.Equals(m.Info.Folder, info.Folder, StringComparison.OrdinalIgnoreCase)))
+            if (!again && all.Any(m => string.Equals(m.Info.Folder, info.Folder, StringComparison.OrdinalIgnoreCase)))
                 return null;
 
             if (CrashGuard.ShouldSkip(info.Name))
@@ -124,7 +125,7 @@ namespace DeSwitcher.Modes
 
             return new PreparedMod
             {
-                Mod = new LoadedMod { Info = info, Assembly = result.Assembly, Mod = mod, Hash = result.Verdict?.Hash },
+                Mod = new LoadedMod { Info = info, Assembly = result.Assembly, Mod = mod, Hash = result.Verdict?.Hash, Plain = result.Verdict?.Plain ?? result.Verdict?.Hash },
                 Compiled = result.Compiled,
                 Report = () =>
                 {
@@ -136,17 +137,18 @@ namespace DeSwitcher.Modes
             };
         }
 
-        internal void Commit(PreparedMod prepared)
+        internal bool Commit(PreparedMod prepared)
         {
             var lm = prepared.Mod;
             var twin = lm.Assembly == null || lm.Hash == null ? null : all.FirstOrDefault(m => m.Assembly != null && m.Hash == lm.Hash);
             if (twin != null && (twin.Info.Active || !lm.Info.Active))
             {
                 Log.Warn("Skipped " + lm.Info.Folder + ": the same mod is already loaded from " + twin.Info.Folder);
-                return;
+                return false;
             }
             Add(lm);
             prepared.Report?.Invoke();
+            return true;
         }
 
         internal static void EnsureMeta(LoadedMod lm)
@@ -154,7 +156,7 @@ namespace DeSwitcher.Modes
             if (lm.MetaTried || lm.Assembly == null)
                 return;
             lm.MetaTried = true;
-            lm.GameMeta = BuildGameMeta(Path.Combine(lm.Info.Folder, "mod.json"), lm.Info.Active);
+            lm.GameMeta = BuildGameMeta(Path.Combine(lm.Info.Folder, "mod.json"), lm.Info.Active) ?? RepairGameMeta(lm.Info);
         }
 
         private void Add(LoadedMod lm)
@@ -162,6 +164,15 @@ namespace DeSwitcher.Modes
             lock (mods)
             {
                 mods.Add(lm);
+                all = mods.ToArray();
+            }
+        }
+
+        internal void Remove(LoadedMod lm)
+        {
+            lock (mods)
+            {
+                mods.Remove(lm);
                 all = mods.ToArray();
             }
         }
@@ -234,6 +245,14 @@ namespace DeSwitcher.Modes
             lm.Info.SaveActive();
             SyncMetaActive(lm);
             Unload(mod);
+        }
+
+        internal void Stop(LoadedMod lm)
+        {
+            lm.Info.Active = false;
+            lm.Mod.Errors = new[] { "Blocked by deSwitcher (" + DeSwitcher.Core.ModStatus.Blocked + ")" };
+            SyncMetaActive(lm);
+            Unload(lm.Mod);
         }
 
         public bool IsEnabled(Mod mod) => Find(mod)?.Info.Active ?? false;
@@ -332,7 +351,11 @@ namespace DeSwitcher.Modes
         {
             if (lm.Assembly == null || lm.GameMeta == null || !lm.Info.Active)
                 return;
-            CrashGuard.Run(lm.Info.Name, () => ModInvoker.Invoke(lm.Assembly, lm.GameMeta, lm.Info.EntryPoint, "Main"));
+            CrashGuard.Run(lm.Info.Name, () =>
+            {
+                if (!ModInvoker.Invoke(lm.Assembly, lm.GameMeta, lm.Info.EntryPoint, "Main") && !lm.Initialised)
+                    Log.Warn(lm.Info.Name + " has nothing to start: no Main in " + lm.Info.EntryPoint);
+            });
             CrashGuard.Passed(lm.Info.Name);
         }
 
@@ -350,6 +373,43 @@ namespace DeSwitcher.Modes
             catch (Exception e)
             {
                 Log.Warn("Metadata build failed for " + metaPath + ": " + e.Message);
+                return null;
+            }
+        }
+
+        private static object RepairGameMeta(CSharpModInfo info)
+        {
+            try
+            {
+                Type type = GameTypes.Find("ModMetaData");
+                if (type == null)
+                    return null;
+                object meta = Activator.CreateInstance(type);
+                var fields = Traverse.Create(meta);
+                foreach (var pair in new Dictionary<string, object>
+                {
+                    ["Name"] = info.Name,
+                    ["Author"] = string.Join(", ", info.Authors),
+                    ["Description"] = info.Summary,
+                    ["ModVersion"] = info.Version,
+                    ["GameVersion"] = info.GameVersion,
+                    ["ThumbnailPath"] = info.ThumbnailPath,
+                    ["EntryPoint"] = info.EntryPoint,
+                    ["Tags"] = info.Tags,
+                    ["Scripts"] = info.Scripts,
+                    ["Active"] = info.Active,
+                    ["AssemblyName"] = info.AssemblyName,
+                    ["MetaLocation"] = info.Folder,
+                    ["MetaPath"] = Path.Combine(info.Folder, "mod.json")
+                })
+                    if (fields.Field(pair.Key).FieldExists())
+                        fields.Field(pair.Key).SetValue(pair.Value);
+                Log.Info("mod.json of " + info.Name + " is filled in an unusual way, read by deSwitcher itself");
+                return meta;
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Metadata of " + info.Name + " not repaired: " + e.Message);
                 return null;
             }
         }

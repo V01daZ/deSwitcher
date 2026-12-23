@@ -44,6 +44,12 @@ namespace DeSwitcher.Runtime
 
         public static ModUpdate For(string folder) => folder != null && found.TryGetValue(folder, out var update) ? update : null;
 
+        public static void Forget(string folder)
+        {
+            if (For(folder) != null)
+                found = found.Where(p => !string.Equals(p.Key, folder, StringComparison.OrdinalIgnoreCase)).ToDictionary(p => p.Key, p => p.Value, StringComparer.OrdinalIgnoreCase);
+        }
+
         private static string StagingDir => Path.Combine(Bootstrap.HomeDir, "Mod updates");
         private static string BackupDir => Path.Combine(Bootstrap.HomeDir, "Old mod versions");
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DeSwitcher.Core;
@@ -28,7 +29,7 @@ namespace DeSwitcher.Runtime
         {
             lock (Gate)
             {
-                Entries.RemoveAll(e => e.Folder == folder);
+                Entries.RemoveAll(e => Same(e.Folder, folder));
                 Entries.Add(new ModReportEntry { Folder = folder, Name = name, Status = status, Loaded = loaded, Failed = failed, Crashed = crashed });
             }
         }
@@ -37,10 +38,37 @@ namespace DeSwitcher.Runtime
         {
             lock (Gate)
             {
-                Entries.RemoveAll(e => e.Folder == folder);
+                Entries.RemoveAll(e => Same(e.Folder, folder));
                 Entries.Add(new ModReportEntry { Folder = folder, Name = name, Status = ModStatus.Clean, Failed = true, Problem = problem });
             }
         }
+
+        public static void Remove(string folder)
+        {
+            lock (Gate)
+                Entries.RemoveAll(e => Same(e.Folder, folder));
+        }
+
+        private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+        public static void ClearProblems()
+        {
+            lock (Gate)
+                Entries.RemoveAll(e => e.Problem != null);
+        }
+
+        private static string noticeRu;
+        private static string noticeEn;
+        private static DateTime noticeUntil;
+
+        public static void Say(string ru, string en)
+        {
+            noticeRu = ru;
+            noticeEn = en;
+            noticeUntil = DateTime.UtcNow.AddSeconds(12);
+        }
+
+        public static string Notice(bool ru) => DateTime.UtcNow < noticeUntil ? (ru ? noticeRu : noticeEn) : null;
 
         public static List<ModReportEntry> Snapshot()
         {

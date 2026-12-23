@@ -15,6 +15,10 @@ namespace DeSwitcher.Patcher.Logic
         public string EntryPoint;
         public string AssemblyName;
         public string[] Scripts;
+        public string Description;
+        public string GameVersion;
+        public string Thumbnail;
+        public bool Active;
     }
 
     public static class ModMeta
@@ -36,18 +40,40 @@ namespace DeSwitcher.Patcher.Logic
                 return new ModInfo
                 {
                     Folder = modFolder,
-                    Name = (string)j["Name"],
-                    WorkshopId = (string)j["UGCIdentity"],
-                    Author = (string)j["Author"] ?? "",
-                    EntryPoint = (string)j["EntryPoint"] ?? "Mod.Mod",
-                    AssemblyName = (string)j["AssemblyName"],
-                    Scripts = (j["Scripts"] as JArray)?.Select(s => (string)s).ToArray() ?? new string[0],
+                    Name = DeSwitcher.Core.ModText.Of(j["Name"]),
+                    WorkshopId = DeSwitcher.Core.ModText.Of(j["UGCIdentity"]),
+                    Author = DeSwitcher.Core.ModText.Of(j["Author"]) ?? "",
+                    EntryPoint = DeSwitcher.Core.ModText.Filled(j["EntryPoint"], "Mod.Mod"),
+                    AssemblyName = DeSwitcher.Core.ModText.Of(j["AssemblyName"]),
+                    Scripts = DeSwitcher.Core.ModText.List(j["Scripts"]),
+                    Description = DeSwitcher.Core.ModText.Of(j["Description"]) ?? "",
+                    GameVersion = DeSwitcher.Core.ModText.Of(j["GameVersion"]) ?? "",
+                    Thumbnail = Inside(modFolder, DeSwitcher.Core.ModText.Of(j["ThumbnailPath"])),
+                    Active = DeSwitcher.Core.ModText.On(j["Active"])
                 };
             }
             catch
             {
                 return null;
             }
+        }
+
+        private static string Inside(string folder, string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || path.IndexOf(':') >= 0 || Path.IsPathRooted(path))
+                return null;
+            string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string file = Path.GetFullPath(Path.Combine(root, path));
+            return file.StartsWith(root, System.StringComparison.OrdinalIgnoreCase) ? file : null;
+        }
+
+        public static void SetActive(ModInfo info, bool active)
+        {
+            string file = Path.Combine(info.Folder, "mod.json");
+            var j = JObject.Parse(File.ReadAllText(file));
+            j["Active"] = active;
+            DeSwitcher.Core.SafeFile.Write(file, j.ToString());
+            info.Active = active;
         }
 
         public static List<ModInfo> Workshop(string game, IEnumerable<ModInfo> local)

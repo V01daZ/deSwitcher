@@ -27,10 +27,21 @@ namespace DeSwitcher.Core
                     yield return f;
                 foreach (string sub in subs)
                 {
-                    if ((new DirectoryInfo(sub).Attributes & FileAttributes.ReparsePoint) != 0)
-                        continue;
-                    stack.Push(sub);
+                    if (Plain(sub))
+                        stack.Push(sub);
                 }
+            }
+        }
+
+        private static bool Plain(string dir)
+        {
+            try
+            {
+                return (File.GetAttributes(dir) & FileAttributes.ReparsePoint) == 0;
+            }
+            catch
+            {
+                return false;
             }
         }
 

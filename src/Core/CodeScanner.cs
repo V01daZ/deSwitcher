@@ -55,8 +55,15 @@ namespace DeSwitcher.Core
 
                 var seen = new ModuleTraits();
                 foreach (var type in module.GetTypes())
-                foreach (var method in type.Methods)
-                    ScanMethod(method, findings, seen);
+                {
+                    ScanAttributes(type, type.FullName, findings);
+                    foreach (var field in type.Fields)
+                        ScanAttributes(field, type.FullName + "." + field.Name, findings);
+                    foreach (var property in type.Properties)
+                        ScanAttributes(property, type.FullName + "." + property.Name, findings);
+                    foreach (var method in type.Methods)
+                        ScanMethod(method, findings, seen);
+                }
                 seen.Report(findings);
 
                 ScanNames(module, findings);
@@ -71,15 +78,45 @@ namespace DeSwitcher.Core
                 .ToList();
         }
 
+        private static void ScanAttributes(ICustomAttributeProvider owner, string where, List<Finding> findings)
+        {
+            if (!owner.HasCustomAttributes)
+                return;
+            foreach (var attribute in owner.CustomAttributes)
+            {
+                try
+                {
+                    foreach (var named in attribute.Properties.Concat(attribute.Fields))
+                        if (ScanRules.TypeNameSettings.Contains(named.Name) && !(named.Argument.Value is int off && off == 0))
+                            findings.Add(new Finding("serialization", Severity.Dangerous, attribute.AttributeType.Name + "." + named.Name + " @ " + where));
+                }
+                catch (Exception e)
+                {
+                    findings.Add(new Finding("obfuscation", Severity.Suspicious, "attribute " + e.GetType().Name + " @ " + where));
+                }
+            }
+        }
+
         private sealed class ModuleTraits
         {
             public readonly Dictionary<string, MemberRule[]> Rules = new Dictionary<string, MemberRule[]>(StringComparer.Ordinal);
-            public string FileUse, FileWrite, AbsolutePath, Climb, RiskyToken, RiskyName, LinkName, FileByName, LaunchTarget, WebUrl, Lookup, Invoke;
+            public string FileUse, FileWrite, AbsolutePath, Climb, RiskyToken, RiskyName, LinkName, FileByName, LaunchTarget, WebUrl, Lookup, Invoke, SystemPlace, SensitiveTarget, TypeEnum, OpenUrl;
+            public int Ups;
 
             public void Report(List<Finding> findings)
             {
                 if (FileUse != null && AbsolutePath != null && !findings.Any(f => f.RuleId == "fs-outside"))
                     findings.Add(new Finding("fs-outside", Severity.Dangerous, AbsolutePath));
+                if (FileUse != null && SystemPlace != null && !findings.Any(f => f.RuleId == "fs-outside"))
+                    findings.Add(new Finding("fs-outside", Severity.Dangerous, SystemPlace));
+                if (FileWrite != null && SensitiveTarget != null && !findings.Any(f => f.RuleId == "fs-write"))
+                    findings.Add(new Finding("fs-write", Severity.Dangerous, SensitiveTarget));
+                if (FileWrite != null && Ups >= 3)
+                    findings.Add(new Finding("fs-outside", Severity.Dangerous, ".. x" + Ups));
+                if (TypeEnum != null && Invoke != null && !findings.Any(f => f.RuleId == "reflection-dangerous"))
+                    findings.Add(new Finding("reflection-dangerous", Severity.Dangerous, "type lookup + invoke @ " + TypeEnum));
+                if (OpenUrl != null && LaunchTarget != null && !findings.Any(f => f.RuleId == "net" && f.Severity == Severity.Dangerous))
+                    findings.Add(new Finding("net", Severity.Dangerous, "OpenURL with a file @ " + OpenUrl));
                 if (FileWrite != null && Climb != null)
                     findings.Add(new Finding("fs-outside", Severity.Dangerous, Climb));
                 if (FileByName != null)
@@ -137,6 +174,7 @@ namespace DeSwitcher.Core
             bool usesOpenUrl = false;
             bool hasWrite = false;
             bool sensitiveWriteTarget = false;
+            int ups = 0;
             var literals = new List<string>();
             var byName = new List<Instruction>();
 
@@ -148,7 +186,11 @@ namespace DeSwitcher.Core
                     if (ScanRules.IsAbsolutePathLiteral(literal))
                         hasAbsolutePath = true;
                     if (ScanRules.IsSensitiveWriteTarget(literal))
+                    {
                         sensitiveWriteTarget = true;
+                        seen.SensitiveTarget = literal + " @ " + where;
+                    }
+                    ups += literal.Split('/', '\\').Count(part => part == "..");
                     if (ScanRules.IsAbsolutePathLiteral(literal))
                         seen.AbsolutePath = where;
                     if (ScanRules.ClimbsOutOfGame(literal))
@@ -205,9 +247,16 @@ namespace DeSwitcher.Core
                     }
                 }
                 if (ScanRules.SystemLocationSources.Contains(key))
+                {
                     usesSystemLocation = true;
+                    seen.SystemPlace = where;
+                }
                 if (ScanRules.TypeEnumMethods.Contains(key))
+                {
                     usesTypeEnum = true;
+                    if (member != "GetNestedTypes")
+                        seen.TypeEnum = where;
+                }
                 if (ScanRules.ReflectInvokeMethods.Contains(key))
                 {
                     usesReflectInvoke = true;
@@ -219,6 +268,7 @@ namespace DeSwitcher.Core
                     byName.Add(ins);
             }
 
+            seen.Ups = Math.Max(seen.Ups, ups);
             if (usesFiles && (usesSystemLocation || hasAbsolutePath))
                 findings.Add(new Finding("fs-outside", Severity.Dangerous, where));
             else if (hasWrite && sensitiveWriteTarget)
@@ -229,7 +279,8 @@ namespace DeSwitcher.Core
 
             if (usesOpenUrl)
             {
-                bool safe = literals.Count > 0 && literals.All(l => ScanRules.IsWebUrl(l) || !ScanRules.LooksLikeLaunchTarget(l));
+                seen.OpenUrl = where;
+                bool safe = literals.Any(ScanRules.IsWebUrl) && literals.All(l => ScanRules.IsWebUrl(l) || !ScanRules.LooksLikeLaunchTarget(l));
                 findings.Add(new Finding("net", safe ? Severity.Suspicious : Severity.Dangerous, "OpenURL @ " + where));
             }
 

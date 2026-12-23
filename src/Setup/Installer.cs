@@ -87,12 +87,26 @@ namespace DeSwitcher.Setup
                     continue;
                 string libraries = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
                 if (File.Exists(libraries))
-                    foreach (Match m in Regex.Matches(File.ReadAllText(libraries), "\"path\"\\s+\"([^\"]+)\""))
+                    foreach (Match m in Regex.Matches(ReadShared(libraries), "\"path\"\\s+\"([^\"]+)\""))
                         places.Add(InLibrary(m.Groups[1].Value.Replace(@"\\", @"\")));
                 places.Add(InLibrary(steam));
             }
             string found = places.FirstOrDefault(IsGame);
             return found == null ? null : Path.GetFullPath(found);
+        }
+
+        private static string ReadShared(string file)
+        {
+            try
+            {
+                using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var reader = new StreamReader(stream))
+                    return reader.ReadToEnd();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return "";
+            }
         }
 
         private static string InLibrary(string library) => Path.Combine(library, "steamapps", "common", "People Playground");
@@ -130,7 +144,17 @@ namespace DeSwitcher.Setup
             }
         }
 
-        private static bool IsOurs(string config) => File.ReadAllText(config).Contains(@"deSwitcher\deSwitcher.Boot.dll");
+        private static bool IsOurs(string config)
+        {
+            try
+            {
+                return File.ReadAllText(config).Contains(@"deSwitcher\deSwitcher.Boot.dll");
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
 
         public static bool CanWrite(string game)
         {
@@ -174,7 +198,7 @@ namespace DeSwitcher.Setup
                     if (exit != 0)
                     {
                         bad = package.FirstBad(temp);
-                        return IsPatched(game) ? Outcome.NeedsVerify : bad != null ? Report.Missing(package, bad, false) : Report.Stopped(exit);
+                        return exit == 5 || IsPatched(game) ? Outcome.NeedsVerify : bad != null ? Report.Missing(package, bad, false) : Report.Stopped(exit);
                     }
                 }
                 if (IsPatched(game))

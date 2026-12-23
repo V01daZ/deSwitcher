@@ -15,8 +15,8 @@ namespace DeSwitcher.Runtime
         private float shownAt;
         private bool trustStage;
         private bool ru;
-        private GUIStyle titleStyle;
-        private GUIStyle siteStyle;
+        private GUIStyle titleStyle, placeStyle, bodyStyle, findingStyle;
+        private float tall = 300f;
         private static DangerWindow instance;
 
         public static bool Showing => instance != null && instance.current != null;
@@ -26,8 +26,10 @@ namespace DeSwitcher.Runtime
             Ui.Ensure();
             if (titleStyle != null)
                 return;
-            titleStyle = new GUIStyle(Ui.Title) { normal = { textColor = Ui.Danger } };
-            siteStyle = new GUIStyle(Ui.Small) { normal = { textColor = Ui.Amber } };
+            titleStyle = new GUIStyle(Ui.Title) { alignment = TextAnchor.UpperCenter, wordWrap = true, fontSize = 20, richText = false };
+            placeStyle = new GUIStyle(Ui.Small) { alignment = TextAnchor.UpperCenter, richText = false };
+            bodyStyle = new GUIStyle(Ui.Body) { alignment = TextAnchor.UpperCenter };
+            findingStyle = new GUIStyle(bodyStyle) { normal = { textColor = Ui.Danger } };
         }
 
         private void Awake()
@@ -51,6 +53,9 @@ namespace DeSwitcher.Runtime
                     trustStage = false;
                 }
             }
+
+            if (current != null && Input.GetKeyDown(KeyCode.Escape) && Time.realtimeSinceStartup - shownAt >= LockSeconds)
+                Finish(null);
 
             useGUILayout = current != null;
             Shield.Set(current != null || Overlay.WindowOpen);
@@ -91,82 +96,77 @@ namespace DeSwitcher.Runtime
             GUI.depth = -1000;
             Ui.Overlay();
 
-            float w = 560, h = 360;
-            var box = new Rect((Ui.W - w) / 2f, (Ui.H - h) / 2f, w, h);
-            GUI.Box(box, GUIContent.none, Ui.Panel);
-
-            float elapsed = Time.realtimeSinceStartup - shownAt;
-            bool locked = elapsed < LockSeconds;
-
-            if (locked)
-                Ui.Fill(new Rect(box.x + 14, box.y + 1, (box.width - 28) * Mathf.Clamp01(elapsed / LockSeconds), 2f), Ui.Amber);
-
-            GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
-
+            var box = Ui.Window(720f, tall);
+            GUILayout.BeginArea(new Rect(box.x + 22, box.y + 22, box.width - 44, Screen.height));
+            GUILayout.BeginVertical();
             if (current.Rival)
-            {
-                DrawRival(locked);
-                GUILayout.EndArea();
-                return;
-            }
+                DrawRival();
+            else if (current.LoaderHash != null)
+                DrawLoader();
+            else if (current.Verdict != null && current.Verdict.Status == ModStatus.Tampered)
+                DrawTampered();
+            else if (trustStage)
+                DrawTrust();
+            else
+                DrawMod();
+            GUILayout.EndVertical();
+            if (Event.current.type == EventType.Repaint)
+                tall = GUILayoutUtility.GetLastRect().height + 36f;
+            GUILayout.EndArea();
+        }
 
-            if (current.LoaderHash != null)
-            {
-                DrawLoader(locked);
-                GUILayout.EndArea();
-                return;
-            }
+        private void Say(string title, string place, string body)
+        {
+            GUILayout.Label(title, titleStyle);
+            GUILayout.Label("deSwitcher  -  " + Ui.Cut(place, 80), placeStyle);
+            GUILayout.Space(12);
+            GUILayout.Label(body, bodyStyle);
+        }
 
-            if (current.Verdict != null && current.Verdict.Status == ModStatus.Tampered)
-            {
-                DrawTampered(locked);
-                GUILayout.EndArea();
-                return;
-            }
-
-            Ui.Header(ru ? "опасный мод" : "dangerous mod", titleStyle);
-            GUILayout.Label(current.Name + "  -  " + Place(current.Folder), Ui.Small);
-            GUILayout.Space(10);
-            GUILayout.Label(trustStage
-                ? (ru ? "Если вы ошибётесь, вирус из этого мода получит доступ ко всему, к чему есть доступ у вас: файлам, паролям, аккаунтам. Делайте это, только если доверяете автору." : "If you are wrong, a virus in this mod gets access to everything you can: files, passwords, accounts. Only do this if you trust the author.")
-                : (ru ? "Этот мод пытается делать то, что модам не нужно. Мы его не загрузили. Так часто выглядят вирусы, которые крадут аккаунты и пароли." : "This mod tries to do things a mod never needs. We did not load it. Viruses that steal accounts and passwords often look like this."),
-                Ui.Body);
-
-            if (!trustStage)
-            {
-                GUILayout.Space(8);
-                foreach (var f in current.Verdict.Findings.Where(x => x.Severity == Severity.Dangerous).Select(x => x.RuleId).Distinct().Take(4))
-                    GUILayout.Label("-  " + FindingText(f), Ui.Small);
-            }
-
-            GUILayout.Space(10);
-            GUILayout.Label("deswitchstudio.com", siteStyle);
-
-            GUILayout.FlexibleSpace();
-            GUI.enabled = !locked;
+        private void Buttons(params (string Text, Color Color, Action Act)[] buttons)
+        {
+            float elapsed = Time.realtimeSinceStartup - shownAt;
+            GUILayout.Space(16);
+            var bar = GUILayoutUtility.GetRect(1f, 3f, GUILayout.ExpandWidth(true));
+            Ui.Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(elapsed / LockSeconds), bar.height), Color.white);
+            GUILayout.Space(16);
+            GUI.enabled = elapsed >= LockSeconds;
             GUILayout.BeginHorizontal();
-            if (!trustStage)
-            {
-                if (GUILayout.Button(ru ? "В карантин" : "Quarantine", Ui.Primary, GUILayout.Height(36)))
-                    Finish(() => Quarantine());
-                if (GUILayout.Button(ru ? "Уберу сам" : "I'll remove it", Ui.Secondary, GUILayout.Height(36)))
-                    Finish(null);
-                if (current.Verdict.CanTrust && GUILayout.Button(ru ? "Доверяю..." : "Trust anyway...", Ui.Secondary, GUILayout.Height(36)))
+            Action picked = null;
+            foreach (var b in buttons)
+                if (Ui.Button(b.Text, b.Color, GUILayout.Height(42), GUILayout.Width(676f / buttons.Length - 4f)))
+                    picked = b.Act;
+            GUILayout.EndHorizontal();
+            GUI.enabled = true;
+            picked?.Invoke();
+        }
+
+        private void DrawMod()
+        {
+            Say((ru ? "Опасный мод: " : "Dangerous mod: ") + Ui.Cut(current.Name, 80), Place(current.Folder),
+                ru ? "Этот мод пытается делать то, что модам не нужно. Мы его не загрузили. Так часто выглядят вирусы, которые крадут аккаунты и пароли." : "This mod tries to do things a mod never needs. We did not load it. Viruses that steal accounts and passwords often look like this.");
+            GUILayout.Space(10);
+            foreach (var f in current.Verdict.Findings.Where(x => x.Severity == Severity.Dangerous).Select(x => x.RuleId).Distinct().Take(4))
+                GUILayout.Label(FindingText(f), findingStyle);
+
+            var quarantine = (ru ? "В карантин" : "Quarantine", Color.white, (Action)(() => Finish(Quarantine)));
+            var leave = (ru ? "Уберу сам" : "I'll remove it", Color.white, (Action)(() => Finish(null)));
+            if (current.Verdict.CanTrust)
+                Buttons(quarantine, leave, (ru ? "Доверяю..." : "Trust anyway...", Ui.Warning, () =>
                 {
                     trustStage = true;
                     shownAt = Time.realtimeSinceStartup;
-                }
-            }
+                }));
             else
-            {
-                if (GUILayout.Button(ru ? "Всё равно доверяю" : "Trust it anyway", Ui.Secondary, GUILayout.Height(36)))
-                    Finish(() => Guard.Trust(current.Verdict.Hash));
-                if (GUILayout.Button(ru ? "Отмена" : "Cancel", Ui.Primary, GUILayout.Height(36)))
-                    trustStage = false;
-            }
-            GUILayout.EndHorizontal();
-            GUI.enabled = true;
-            GUILayout.EndArea();
+                Buttons(quarantine, leave);
+        }
+
+        private void DrawTrust()
+        {
+            Say((ru ? "Опасный мод: " : "Dangerous mod: ") + Ui.Cut(current.Name, 80), Place(current.Folder),
+                ru ? "Если вы ошибётесь, вирус из этого мода получит доступ ко всему, к чему есть доступ у вас: файлам, паролям, аккаунтам. Делайте это, только если доверяете автору." : "If you are wrong, a virus in this mod gets access to everything you can: files, passwords, accounts. Only do this if you trust the author.");
+            Buttons((ru ? "Всё равно доверяю" : "Trust it anyway", Ui.Warning, () => Finish(() => Guard.Trust(current.Verdict.Hash, current.Verdict.Code))),
+                (ru ? "Отмена" : "Cancel", Color.white, () => trustStage = false));
         }
 
         private static string Place(string folder)
@@ -175,69 +175,32 @@ namespace DeSwitcher.Runtime
             return (folder.Replace('\\', '/').IndexOf("/workshop/content/", StringComparison.OrdinalIgnoreCase) >= 0 ? "Steam Workshop/" : "Mods/") + id;
         }
 
-        private void DrawTampered(bool locked)
+        private void DrawTampered()
         {
-            Ui.Header(ru ? "изменённый платный мод" : "modified paid mod", titleStyle);
-            GUILayout.Label(current.Name + "  -  Mods/" + Path.GetFileName(current.Folder), Ui.Small);
-            GUILayout.Space(10);
-            GUILayout.Label(ru
+            Say((ru ? "Изменённый платный мод: " : "Modified paid mod: ") + Ui.Cut(current.Name, 80), "Mods/" + Path.GetFileName(current.Folder), ru
                 ? "Это платный мод, но его файлы изменены или это не ваша копия. Мы его не загрузили. Скачайте мод заново на deswitchstudio.com под своим аккаунтом."
-                : "This is a paid mod, but its files were changed or this is not your copy. We did not load it. Download the mod again at deswitchstudio.com under your account.",
-                Ui.Body);
-            GUILayout.Space(10);
-            GUILayout.Label("deswitchstudio.com", siteStyle);
-            GUILayout.FlexibleSpace();
-            GUI.enabled = !locked;
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(ru ? "Понятно" : "Got it", Ui.Primary, GUILayout.Height(36)))
-                Finish(null);
-            GUILayout.EndHorizontal();
-            GUI.enabled = true;
+                : "This is a paid mod, but its files were changed or this is not your copy. We did not load it. Download the mod again at deswitchstudio.com under your account.");
+            Buttons((ru ? "Понятно" : "Got it", Color.white, () => Finish(null)));
         }
 
-        private void DrawRival(bool locked)
+        private void DrawRival()
         {
-            Ui.Header(ru ? "два загрузчика модов" : "two mod loaders", titleStyle);
-            GUILayout.Label("deSwitcher + RE_PPG", Ui.Small);
-            GUILayout.Space(10);
-            GUILayout.Label(ru
+            Say(ru ? "Два загрузчика модов" : "Two mod loaders", "RE_PPG", ru
                 ? "В игре стоит ещё и RE_PPG. Оба загружают одни и те же моды, поэтому предметы могут двоиться, а игра вылетать. Моды для RE_PPG работают и в deSwitcher, так что хватит одного. RE_PPG можно выключить: его файлы останутся, а включить обратно можно, удалив RE_PPG\\disable-runtime.flag."
-                : "RE_PPG is installed too. Both load the same mods, so items can appear twice and the game can crash. Mods made for RE_PPG also run in deSwitcher, so one loader is enough. You can turn RE_PPG off: its files stay, and deleting RE_PPG\\disable-runtime.flag turns it back on.",
-                Ui.Body);
-            GUILayout.FlexibleSpace();
-            GUI.enabled = !locked;
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(ru ? "Выключить RE_PPG" : "Turn RE_PPG off", Ui.Primary, GUILayout.Height(36)))
-                Finish(() => File.WriteAllText(Path.Combine(current.Folder, DeSwitcher.Core.ForeignLoaders.RePpgOffFile), ""));
-            if (GUILayout.Button(ru ? "Позже" : "Later", Ui.Secondary, GUILayout.Height(36)))
-                Finish(null);
-            GUILayout.EndHorizontal();
-            GUI.enabled = true;
+                : "RE_PPG is installed too. Both load the same mods, so items can appear twice and the game can crash. Mods made for RE_PPG also run in deSwitcher, so one loader is enough. You can turn RE_PPG off: its files stay, and deleting RE_PPG\\disable-runtime.flag turns it back on.");
+            Buttons((ru ? "Выключить RE_PPG" : "Turn RE_PPG off", Color.white, () => Finish(() => File.WriteAllText(Path.Combine(current.Folder, DeSwitcher.Core.ForeignLoaders.RePpgOffFile), ""))),
+                (ru ? "Позже" : "Later", Color.white, () => Finish(null)));
         }
 
-        private void DrawLoader(bool locked)
+        private void DrawLoader()
         {
             string game = Path.GetDirectoryName(Bootstrap.HomeDir);
-            Ui.Header(ru ? "посторонний загрузчик" : "unknown code loader", titleStyle);
-            GUILayout.Label(current.Folder.Substring(Math.Min(game.Length + 1, current.Folder.Length)), Ui.Small);
-            GUILayout.Space(10);
-            GUILayout.Label(ru
+            Say(ru ? "Посторонний загрузчик" : "Unknown code loader", current.Folder.Substring(Math.Min(game.Length + 1, current.Folder.Length)), ru
                 ? "Этот файл запускает свой код при каждом старте игры, в обход проверки модов. Так работают BepInEx и MelonLoader, но так же прячутся вирусы, которые качают код из интернета. Если вы не ставили его сами, уберите его."
-                : "This file runs its own code every time the game starts, bypassing the mod checks. BepInEx and MelonLoader work this way, but so do viruses that download code from the internet. If you did not install it yourself, remove it.",
-                Ui.Body);
-            GUILayout.Space(10);
-            GUILayout.Label("deswitchstudio.com", siteStyle);
-            GUILayout.FlexibleSpace();
-            GUI.enabled = !locked;
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(ru ? "Убрать" : "Remove", Ui.Primary, GUILayout.Height(36)))
-                Finish(RemoveLoader);
-            if (GUILayout.Button(ru ? "Это моё, оставить" : "It's mine, keep it", Ui.Secondary, GUILayout.Height(36)))
-                Finish(() => Guard.Trust(current.LoaderHash));
-            if (GUILayout.Button(ru ? "Позже" : "Later", Ui.Secondary, GUILayout.Height(36)))
-                Finish(null);
-            GUILayout.EndHorizontal();
-            GUI.enabled = true;
+                : "This file runs its own code every time the game starts, bypassing the mod checks. BepInEx and MelonLoader work this way, but so do viruses that download code from the internet. If you did not install it yourself, remove it.");
+            Buttons((ru ? "Убрать" : "Remove", Color.white, () => Finish(RemoveLoader)),
+                (ru ? "Это моё, оставить" : "It's mine, keep it", Ui.Warning, () => Finish(() => Guard.Trust(current.LoaderHash))),
+                (ru ? "Позже" : "Later", Color.white, () => Finish(null)));
         }
 
         private void RemoveLoader()
@@ -269,6 +232,7 @@ namespace DeSwitcher.Runtime
             catch (Exception e)
             {
                 Log.Error("Danger action failed: " + e);
+                ModReport.Say("не получилось: " + e.Message, "that did not work: " + e.Message);
             }
             current = null;
         }

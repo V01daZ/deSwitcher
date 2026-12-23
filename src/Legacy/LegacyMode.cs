@@ -86,7 +86,7 @@ namespace DeSwitcher.Legacy
             string name = meta.Field("Name").GetValue() as string;
             string workshopId = meta.Field("UGCIdentity").GetValue() as string;
             string hash = Safe(() => ModHash.Compute(folder));
-            string cacheDll = Path.Combine(Bootstrap.CacheDir, hash + ".dll");
+            string cacheDll = Path.Combine(Bootstrap.CacheDir, Safe(() => ModJudge.Key(folder, hash, SourcesOf(mod, folder))) + ".dll");
 
             object resultObj = null;
             object script = null;
@@ -98,6 +98,8 @@ namespace DeSwitcher.Legacy
                 try
                 {
                     data = File.ReadAllBytes(cacheDll);
+                    if (!PeFile.Whole(data))
+                        throw new IOException("damaged build");
                     script = MakeScript(mod, folder, data);
                     resultObj = MakeResult(true, null, false);
                     Log.Info("Cached " + name + ", skipped recompile");
@@ -137,7 +139,10 @@ namespace DeSwitcher.Legacy
                         try
                         {
                             Directory.CreateDirectory(Path.GetDirectoryName(cacheDll));
-                            File.WriteAllBytes(cacheDll, data);
+                            string fresh = cacheDll + ".tmp";
+                            File.WriteAllBytes(fresh, data);
+                            File.Delete(cacheDll);
+                            File.Move(fresh, cacheDll);
                         }
                         catch
                         {
@@ -148,19 +153,8 @@ namespace DeSwitcher.Legacy
 
             if (data != null)
             {
-                var findings = CodeScanner.Scan(data).ToList();
-                if (!Guard.Lists.Catalog.Mods.ContainsKey(hash) && !Guard.State.TrustedHashes.Contains(hash))
-                {
-                    try
-                    {
-                        findings.AddRange(CodeScanner.ScanBundled(folder));
-                    }
-                    catch (Exception e)
-                    {
-                        findings.Add(new Finding("unreadable", Severity.Dangerous, "bundled dll scan failed: " + e.Message));
-                    }
-                }
-                var verdict = Verdict.Evaluate(hash, workshopId, name, findings, Guard.Lists, Guard.State);
+                Guard.Settle();
+                var verdict = ModJudge.Judge(folder, hash, SourcesOf(mod, folder), data, workshopId, name, Guard.Lists, Guard.State);
                 status = verdict.Status;
                 if (!verdict.MayLoad)
                 {
@@ -187,6 +181,10 @@ namespace DeSwitcher.Legacy
                 || errors.IndexOf("No connection could be made", StringComparison.OrdinalIgnoreCase) >= 0
                 || errors.IndexOf("TimeoutException", StringComparison.OrdinalIgnoreCase) >= 0;
         }
+
+        private static string[] SourcesOf(object mod, string folder) =>
+            SafeDir.ScriptEntries(Traverse.Create(mod).Field("Scripts").GetValue() as string[] ?? new string[0])
+                .Select(s => SafeDir.ResolveScript(folder, s)).ToArray();
 
         private static object MakeScript(object mod, string folder, byte[] data)
         {

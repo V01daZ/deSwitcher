@@ -14,15 +14,23 @@ It works on People Playground 1.28 and on the old 1.27 branch, and loads mods fr
 
 ## Install
 
+Pick one of two ways. Both give you the same deSwitcher.
+
+### 1. Installer (easiest)
+
 1. Close People Playground.
 2. Download [deSwitcher-Setup.exe](https://github.com/V01daZ/deSwitcher/releases/latest/download/deSwitcher-Setup.exe), open it and press **Install**. It finds the game, updates an older deSwitcher and keeps your mods and settings. If Windows says the publisher is unknown, press **More info** - **Run anyway**.
-3. Start the game. The deSwitcher badge in the bottom-left corner of the main menu means it worked.
+3. Start the game.
 
-### By hand
+### 2. Just the files (no installer)
 
 1. Close People Playground.
-2. Unpack the whole archive into the game folder, next to `People Playground.exe`. Do not put it in the `Mods` folder.
-3. Start the game. The deSwitcher badge in the bottom-left corner of the main menu means it worked.
+2. Open the [latest release](https://github.com/V01daZ/deSwitcher/releases/latest) and download the archive named `deSwitcher-<version>.zip`.
+3. In Steam, right-click the game - **Manage** - **Browse local files**.
+4. Unpack the whole archive into that folder, next to `People Playground.exe`, and replace the files if Windows asks. Do not put it in the `Mods` folder.
+5. Start the game.
+
+The deSwitcher badge in the bottom-left corner of the main menu means it worked.
 
 To remove it, open `deSwitcher\deSwitcher.exe` - **Settings** - **Remove deSwitcher from the game**.
 

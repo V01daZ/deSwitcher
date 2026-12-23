@@ -3,9 +3,10 @@
 
 deSwitcher brings C# mods back to People Playground 1.28 and checks every mod before it runs.
 
-EASIEST WAY: INSTALLER
-Download deSwitcher-Setup.exe from deswitchstudio.com, open it and press "Install".
-It finds the game by itself.
+EASIEST WAY: STEAM
+Subscribe to deSwitcher in the Steam Workshop, then open
+  steamapps\workshop\content\1118200\3860961146\deSwitcher
+run deSwitcher.exe and press "Enable mods". Stay subscribed: new versions install themselves.
 
 INSTALL FROM THIS ARCHIVE
 1. Close People Playground.

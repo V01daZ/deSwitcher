@@ -3,9 +3,10 @@
 
 deSwitcher возвращает C# моды в People Playground 1.28 и проверяет каждый мод перед запуском.
 
-ПРОЩЕ ВСЕГО: УСТАНОВЩИК
-Скачайте deSwitcher-Setup.exe на deswitchstudio.com, откройте его и нажмите "Установить".
-Игру он найдёт сам.
+ПРОЩЕ ВСЕГО: STEAM
+Подпишитесь на deSwitcher в мастерской Steam, откройте папку
+  steamapps\workshop\content\1118200\3860961146\deSwitcher
+запустите deSwitcher.exe и нажмите "Enable mods" (язык переключается вверху справа). Не отписывайтесь: новые версии ставятся сами.
 
 УСТАНОВКА ИЗ ЭТОГО АРХИВА
 1. Закройте People Playground.

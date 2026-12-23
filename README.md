@@ -8,6 +8,7 @@ It works on People Playground 1.28 and on the old 1.27 branch, and loads mods fr
 
 ## Download
 
+- [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860961146)
 - [deswitchstudio.com](https://deswitchstudio.com/mod/restore-mods)
 - [GitHub releases](https://github.com/V01daZ/deSwitcher/releases)
 
@@ -28,6 +29,8 @@ To remove it, open `deSwitcher\deSwitcher.exe` - **Settings** - **Remove deSwitc
 ## How it works
 
 [Unity Doorstop](https://github.com/NeighTools/UnityDoorstop) (`version.dll`) starts `deSwitcher.Boot.dll` before the game. Boot hooks the game assembly in memory and hands over to the runtime, which compiles, scans and loads the mods in the main menu. Compiled mods are cached, so only new and changed ones are compiled again.
+
+If the Workshop item is installed, Boot checks its signed file list on start and applies a newer version.
 
 ## Build
 

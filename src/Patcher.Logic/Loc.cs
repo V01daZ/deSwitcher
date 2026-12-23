@@ -141,6 +141,7 @@ namespace DeSwitcher.Patcher.Logic
             ["quarantine.empty"] = ("В карантине пусто", "Quarantine is empty"),
             ["danger.title"] = ("опасный мод", "dangerous mod"),
             ["danger.body"] = ("Этот мод пытается делать то, что модам для People Playground не нужно. Мы его не загрузили. Так часто выглядят вирусы, которые крадут аккаунты и пароли.", "This mod tries to do things a People Playground mod never needs. We did not load it. Viruses that steal accounts and passwords often look like this."),
+            ["danger.downloads"] = ("Похоже, этот мод сам качает файлы из интернета. При первом запуске игра может зависнуть на несколько минут, не закрывайте её.", "This mod seems to download files from the internet by itself. On the first start the game may freeze for a few minutes, do not close it."),
             ["danger.quarantine"] = ("В карантин", "Quarantine"),
             ["danger.removeself"] = ("Уберу сам", "I'll remove it"),
             ["danger.trust"] = ("Доверяю…", "Trust anyway…"),

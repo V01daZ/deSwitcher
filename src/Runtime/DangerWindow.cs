@@ -15,7 +15,7 @@ namespace DeSwitcher.Runtime
         private float shownAt;
         private bool trustStage;
         private bool ru;
-        private GUIStyle titleStyle, placeStyle, bodyStyle, findingStyle;
+        private GUIStyle titleStyle, placeStyle, bodyStyle, findingStyle, slowStyle;
         private float tall = 300f;
         private static DangerWindow instance;
 
@@ -30,6 +30,7 @@ namespace DeSwitcher.Runtime
             placeStyle = new GUIStyle(Ui.Small) { alignment = TextAnchor.UpperCenter, richText = false };
             bodyStyle = new GUIStyle(Ui.Body) { alignment = TextAnchor.UpperCenter };
             findingStyle = new GUIStyle(bodyStyle) { normal = { textColor = Ui.Danger } };
+            slowStyle = new GUIStyle(bodyStyle) { normal = { textColor = Ui.Warning } };
         }
 
         private void Awake()
@@ -165,6 +166,11 @@ namespace DeSwitcher.Runtime
         {
             Say((ru ? "Опасный мод: " : "Dangerous mod: ") + Ui.Cut(current.Name, 80), Place(current.Folder),
                 ru ? "Если вы ошибётесь, вирус из этого мода получит доступ ко всему, к чему есть доступ у вас: файлам, паролям, аккаунтам. Делайте это, только если доверяете автору." : "If you are wrong, a virus in this mod gets access to everything you can: files, passwords, accounts. Only do this if you trust the author.");
+            if (Downloads.Expected(current.Verdict.Findings))
+            {
+                GUILayout.Space(10);
+                GUILayout.Label(ru ? "Похоже, этот мод сам качает файлы из интернета. При первом запуске игра может зависнуть на несколько минут, не закрывайте её." : "This mod seems to download files from the internet by itself. On the first start the game may freeze for a few minutes, do not close it.", slowStyle);
+            }
             Buttons((ru ? "Всё равно доверяю" : "Trust it anyway", Ui.Warning, () => Finish(() => Guard.Trust(current.Verdict.Hash, current.Verdict.Code))),
                 (ru ? "Отмена" : "Cancel", Color.white, () => trustStage = false));
         }
@@ -263,6 +269,10 @@ namespace DeSwitcher.Runtime
                 case "tamper": return ru ? "попытка отключить защиту" : "tries to disable protection";
                 case "codegen": return ru ? "создание кода на лету" : "generates code at runtime";
                 case "serialization": return ru ? "опасная распаковка данных" : "unsafe data unpacking";
+                case "env": return ru ? "чтение данных системы" : "reads system data";
+                case "obfuscation": return ru ? "запутанный код" : "obfuscated code";
+                case "unsafe": return ru ? "работа с памятью напрямую" : "raw memory access";
+                case "unreadable": return ru ? "повреждённый код" : "corrupt code";
                 default: return rule;
             }
         }

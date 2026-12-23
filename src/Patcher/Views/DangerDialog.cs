@@ -37,6 +37,8 @@ namespace DeSwitcher.Patcher.Views
                 Line(Loc.T("finding." + rule), 15, "Red", 1, above);
                 above = 2;
             }
+            if (verdict.CanTrust && Downloads.Expected(verdict.Findings))
+                Line(Loc.T("danger.downloads"), 15, "Orange", 4, 14);
             Lines.Children.Add(new Border { Height = 3, Background = Brushes.White, Margin = new Thickness(0, 16, 0, 0), RenderTransform = left });
 
             Choice("danger.quarantine", "Text", DangerChoice.Quarantine);

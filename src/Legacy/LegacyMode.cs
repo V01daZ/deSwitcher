@@ -153,13 +153,13 @@ namespace DeSwitcher.Legacy
 
             if (data != null)
             {
-                Guard.Settle();
-                var verdict = ModJudge.Judge(folder, hash, SourcesOf(mod, folder), data, workshopId, name, Guard.Lists, Guard.State);
+                var verdict = Protection.Judge(folder, hash, SourcesOf(mod, folder), data, workshopId, name, null);
                 status = verdict.Status;
                 if (!verdict.MayLoad)
                 {
                     Report(folder, name, status, false, false);
-                    DangerQueue.Add(folder, name, verdict);
+                    if (!Protection.KeptOff(verdict.Hash))
+                        DangerQueue.Add(folder, name, verdict);
                     Log.Warn("Blocked " + name + " (" + verdict.Status + ")");
                     __result = MakeTuple(MakeResult(false, "Blocked by deSwitcher (" + verdict.Status + ")", false), null);
                     return false;

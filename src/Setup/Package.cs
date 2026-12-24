@@ -13,6 +13,7 @@ namespace DeSwitcher.Setup
     {
         private const string Header = "deSwitcher update ";
         public const string Proxy = "version.dll";
+        public const string SecondProxy = "winhttp.dll";
         public const string Config = "doorstop_config.ini";
 
         public Version Version { get; private set; }

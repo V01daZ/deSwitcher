@@ -14,6 +14,9 @@ namespace DeSwitcher.Runtime
         public bool Failed;
         public bool Crashed;
         public string Problem;
+        public string Slug;
+        public ModVerdict Verdict;
+        public string Error;
     }
 
     public static class ModReport
@@ -25,12 +28,12 @@ namespace DeSwitcher.Runtime
         public static int Total;
         public static volatile bool Busy;
 
-        public static void Add(string folder, string name, ModStatus status, bool loaded, bool failed, bool crashed = false)
+        public static void Add(string folder, string name, ModStatus status, bool loaded, bool failed, bool crashed = false, string slug = null, ModVerdict verdict = null, string error = null)
         {
             lock (Gate)
             {
                 Entries.RemoveAll(e => Same(e.Folder, folder));
-                Entries.Add(new ModReportEntry { Folder = folder, Name = name, Status = status, Loaded = loaded, Failed = failed, Crashed = crashed });
+                Entries.Add(new ModReportEntry { Folder = folder, Name = name, Status = status, Loaded = loaded, Failed = failed, Crashed = crashed, Slug = slug, Verdict = verdict, Error = error });
             }
         }
 
@@ -41,6 +44,12 @@ namespace DeSwitcher.Runtime
                 Entries.RemoveAll(e => Same(e.Folder, folder));
                 Entries.Add(new ModReportEntry { Folder = folder, Name = name, Status = ModStatus.Clean, Failed = true, Problem = problem });
             }
+        }
+
+        public static ModReportEntry For(string folder)
+        {
+            lock (Gate)
+                return Entries.FirstOrDefault(e => Same(e.Folder, folder));
         }
 
         public static void Remove(string folder)

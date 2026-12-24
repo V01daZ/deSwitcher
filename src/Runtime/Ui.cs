@@ -12,6 +12,7 @@ namespace DeSwitcher.Runtime
         public static readonly Color Muted = Hex(0x737373);
         public static readonly Color Amber = Hex(0xF1B84B);
         public static readonly Color Warning = Hex(0xFF9423);
+        public static readonly Color Attention = Hex(0xFFD93B);
         public static readonly Color Ok = Hex(0x5AFF23);
         public static readonly Color Danger = Hex(0xFF2323);
         public static readonly Color Trusted = Color.white;
@@ -47,6 +48,7 @@ namespace DeSwitcher.Runtime
             Pill = Label(14, Text, FontStyle.Normal);
             Pill.padding = new RectOffset(36, 8, 6, 6);
             Pill.alignment = TextAnchor.MiddleLeft;
+            Pill.wordWrap = false;
         }
 
         private static GUIStyle oldBar, oldThumb;
@@ -81,6 +83,14 @@ namespace DeSwitcher.Runtime
             bool pressed = Button(text, options);
             Secondary.normal.textColor = Secondary.hover.textColor = Secondary.active.textColor = Text;
             return pressed;
+        }
+
+        public static void Language(Rect place)
+        {
+            if (!GUI.Button(place, Bootstrap.Ru ? "English" : "Русский", new GUIStyle(Secondary) { fontSize = 14 }))
+                return;
+            Blip();
+            Bootstrap.SwitchLanguage();
         }
 
         public static void Blip()

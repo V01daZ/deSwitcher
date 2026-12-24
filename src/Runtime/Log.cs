@@ -21,6 +21,14 @@ namespace DeSwitcher.Runtime
             }
         }
 
+        private static readonly System.Collections.Generic.Queue<string> recent = new System.Collections.Generic.Queue<string>();
+
+        public static System.Collections.Generic.List<string> Recent()
+        {
+            lock (Gate)
+                return new System.Collections.Generic.List<string>(recent);
+        }
+
         public static void Info(string line) => Write("INFO", line);
 
         public static void Warn(string line) => Write("WARN", line);
@@ -33,9 +41,16 @@ namespace DeSwitcher.Runtime
                 return;
             lock (Gate)
             {
+                string text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + level + " " + line;
+                if (level != "INFO")
+                {
+                    recent.Enqueue(text);
+                    if (recent.Count > 80)
+                        recent.Dequeue();
+                }
                 try
                 {
-                    File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + level + " " + line + Environment.NewLine);
+                    File.AppendAllText(file, text + Environment.NewLine);
                 }
                 catch
                 {

@@ -22,7 +22,6 @@ namespace DeSwitcher.Patcher
         private int progress = -1;
         private Task scanning = Task.CompletedTask;
         private DangerDialog asking;
-        private string askingFor;
 
         public MainWindow()
         {
@@ -32,6 +31,40 @@ namespace DeSwitcher.Patcher
             bool found = game.Locate();
             Follow();
             Loaded += async (s, e) => await Begin(found);
+            Activated += async (s, e) => await Reread();
+        }
+
+        private async Task Reread()
+        {
+            if (progress >= 0 || !game.Reread())
+                return;
+            if (scans.Any(s => s.Verdict != null && s.Verdict.Status == ModStatus.Trusted && !game.State.TrustedHashes.Contains(s.Verdict.Hash ?? "") && !game.State.TrustedHashes.Contains(s.Verdict.Code ?? "")))
+            {
+                CloseDanger(false);
+                await RunScan();
+                return;
+            }
+            foreach (var scan in scans.Where(s => s.Verdict != null && s.Verdict.CanTrust))
+                if (game.State.TrustedHashes.Contains(scan.Verdict.Hash ?? "") || game.State.TrustedHashes.Contains(scan.Verdict.Code ?? ""))
+                    scan.Verdict.Status = ModStatus.Trusted;
+            if (page == "mods")
+                Show(page);
+            if (asking != null && asking.Mods.Any(m => m.Verdict.Status == ModStatus.Trusted))
+            {
+                CloseDanger(true);
+                ShowNextDanger();
+            }
+        }
+
+        private void CloseDanger(bool keep)
+        {
+            if (asking == null)
+                return;
+            Front.Children.Remove(asking);
+            if (keep)
+                foreach (var mod in asking.Mods.Where(m => m.Verdict.Status != ModStatus.Trusted))
+                    pending.Enqueue(mod);
+            asking = null;
         }
 
         private void Follow()
@@ -46,6 +79,8 @@ namespace DeSwitcher.Patcher
             {
                 if (found && game.Installed && game.PayloadOutdated())
                     await PutIn();
+                else if (found && game.Installed && !GameContext.GameRunning() && LastStart.WentWithout(game.Game, LastStart.GameLog))
+                    await Say(Loc.T("not.started"));
             }
             catch (Exception ex)
             {
@@ -90,6 +125,7 @@ namespace DeSwitcher.Patcher
             scans = mods.ConvertAll(m => new ModScan { Info = m });
             checkedAt = "";
             progress = 0;
+            ModsView.Checking = game.CanCheck;
             Show("mods");
             IProgress<int> report = new Progress<int>(n =>
             {
@@ -113,12 +149,14 @@ namespace DeSwitcher.Patcher
                 scan.Verdict = found.FirstOrDefault(f => f.Info == scan.Info)?.Verdict;
             checkedAt = trouble != null || !game.CanCheck || found.Count < mods.Count ? "" : DateTime.Now.ToString("HH:mm");
             progress = -1;
+            ModsView.Checking = false;
             if (page == "mods")
             {
                 ModsHead();
                 (Root.Children[0] as ModsView)?.Refresh();
             }
-            foreach (var s in scans.Where(s => s.Verdict != null && s.Verdict.NeedsDecision && s.Info.Folder != askingFor).ToList())
+            var kept = game.KeptOff();
+            foreach (var s in scans.Where(s => s.Verdict != null && s.Verdict.NeedsDecision && (s.Info.Active || !s.Verdict.CanTrust) && !kept.Contains(s.Verdict.Hash) && (asking == null || asking.Mods.All(m => m.Info.Folder != s.Info.Folder))).ToList())
                 pending.Enqueue(s);
             if (trouble == null && !game.CanCheck)
                 trouble = Loc.T("check.missing");
@@ -206,6 +244,14 @@ namespace DeSwitcher.Patcher
             ModsHead();
             var view = new ModsView(scans);
             view.Turn += async (list, on) => await Turn(view, list, on);
+            view.Decide += list =>
+            {
+                if (asking != null)
+                    return;
+                pending.Clear();
+                list.ForEach(pending.Enqueue);
+                ShowNextDanger();
+            };
             Swap(view);
         }
 
@@ -246,6 +292,18 @@ namespace DeSwitcher.Patcher
 
         private async Task Handle(QuarantinedMod mod, bool delete)
         {
+            if (delete && mod.WorkshopId != null)
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start("steam://url/CommunityFilePage/" + mod.WorkshopId);
+                }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    System.Diagnostics.Process.Start("https://steamcommunity.com/sharedfiles/filedetails/?id=" + mod.WorkshopId);
+                }
+                return;
+            }
             if (delete && await Ask(string.Format(Loc.T("ask.delete"), mod.Name), Loc.T("quarantine.delete"), Loc.T("cancel")) != 0)
                 return;
             try
@@ -268,10 +326,13 @@ namespace DeSwitcher.Patcher
         private void ShowSettings()
         {
             HeadLine(Loc.T("nav.settings").ToLower());
-            string home = Paths.Home(game.Game), off = Path.Combine(home, "refresh-off.txt"), layout = Path.Combine(home, "layout.json"), standard = Path.Combine(home, "menu-standard.txt");
+            string home = Paths.Home(game.Game), off = Path.Combine(home, "refresh-off.txt"), layout = Path.Combine(home, "layout.json"), standard = Path.Combine(home, "menu-standard.txt"), safe = Path.Combine(home, "safe-mode.txt"), about = Path.Combine(home, "about-off.txt");
             var view = new CardList(null);
             view.Add(Setting.Switch(Loc.T("set.live"), Loc.T("set.live.note"), Loc.T("on"), Loc.T("off"), !File.Exists(off), async on => await Mark(off, !on)));
             view.Add(Setting.Switch(Loc.T("set.menu"), Loc.T("set.menu.note"), "deSwitcher", Loc.T("set.menu.standard"), !File.Exists(standard), async on => await Mark(standard, !on)));
+            view.Add(Setting.Switch(Loc.T("set.about"), Loc.T("set.about.note"), Loc.T("on"), Loc.T("off"), !File.Exists(about), async on => await Mark(about, !on)));
+            if (game.Modern)
+                view.Add(Setting.Switch(Loc.T("set.safe"), Loc.T("set.safe.note"), Loc.T("on"), Loc.T("off"), File.Exists(safe), async on => await Mark(safe, on)));
             view.Add(Setting.Switch(Loc.T("set.sounds"), Loc.T("set.sounds.note"), Loc.T("on"), Loc.T("off"), Sounds.On, on =>
             {
                 Sounds.On = on;
@@ -487,15 +548,17 @@ namespace DeSwitcher.Patcher
         {
             if (pending.Count == 0 || asking != null)
                 return;
-            var s = pending.Dequeue();
-            var dialog = asking = new DangerDialog(s.Info.Name, s.Info.Folder, s.Verdict);
-            askingFor = s.Info.Folder;
-            dialog.Chosen += async choice =>
+            var dialog = asking = new DangerDialog(pending.ToList());
+            pending.Clear();
+            dialog.Chosen += async (choice, picked) =>
             {
                 Front.Children.Remove(dialog);
                 asking = null;
-                askingFor = null;
-                await Try(() => Act(choice, s));
+                foreach (var s in picked)
+                    await Try(() => Act(choice, s));
+                if (choice != DangerChoice.Later)
+                    foreach (var s in dialog.Mods.Except(picked))
+                        pending.Enqueue(s);
                 if (pending.Count == 0)
                     Show(page);
                 ShowNextDanger();
@@ -513,10 +576,7 @@ namespace DeSwitcher.Patcher
             }
             else if (choice == DangerChoice.Trust)
             {
-                game.State.TrustedHashes.Add(s.Verdict.Hash);
-                if (s.Verdict.Code != null)
-                    game.State.TrustedHashes.Add(s.Verdict.Code);
-                game.SaveState();
+                game.Trust(s.Verdict.Hash, s.Verdict.Code);
                 foreach (var same in scans.Where(o => o.Info.Folder == s.Info.Folder && o.Verdict != null && o.Verdict.Hash == s.Verdict.Hash))
                     same.Verdict.Status = ModStatus.Trusted;
             }
@@ -539,7 +599,6 @@ namespace DeSwitcher.Patcher
             if (asking != null)
                 Front.Children.Remove(asking);
             asking = null;
-            askingFor = null;
             bool fromGame = game.RunsFromGame, done = await DoPatchOp("--remove");
             if (!done && (game.Installed || game.Leftover))
                 return;
@@ -556,7 +615,7 @@ namespace DeSwitcher.Patcher
         private static void OpenFolder(string game)
         {
             if (game != null && Directory.Exists(game))
-                System.Diagnostics.Process.Start("explorer.exe", "\"" + game + "\"");
+                Runtime.FolderWindow.Open(game);
         }
 
         private void Swap(UIElement view)

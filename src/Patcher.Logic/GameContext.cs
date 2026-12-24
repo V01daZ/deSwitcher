@@ -39,9 +39,29 @@ namespace DeSwitcher.Patcher.Logic
             if (found == null || !GameLocator.IsGame(found))
                 return false;
             Game = found;
+            modern = null;
             Version = GameLocator.Version(Game);
             RefreshInstalled();
             return true;
+        }
+
+        private bool? modern;
+
+        public bool Modern
+        {
+            get
+            {
+                if (modern == null)
+                    try
+                    {
+                        modern = GameShape.Detect(Hook.OriginalGameDll(GameLocator.ManagedDir(Game))) == Shape.Registry;
+                    }
+                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                    {
+                        return true;
+                    }
+                return modern.Value;
+            }
         }
 
         private bool guardLoaded;
@@ -58,6 +78,7 @@ namespace DeSwitcher.Patcher.Logic
             string stateDir = Paths.State(Game);
             offline = false;
             Directory.CreateDirectory(stateDir);
+            stateTime = StateTime();
             State = GuardState.Load(stateDir);
             Lists = GuardLists.Load(stateDir, Download);
             guardLoaded = true;
@@ -95,7 +116,9 @@ namespace DeSwitcher.Patcher.Logic
             }
         }
 
-        public void RefreshInstalled() => Installed = File.Exists(Paths.Proxy(Game)) && OwnConfig();
+        public void RefreshInstalled() => Installed = (File.Exists(Paths.Proxy(Game)) || SecondDoor.IsOurs(Game, OwnProxy)) && OwnConfig();
+
+        private string OwnProxy => SecondDoor.Source(Paths.Home(Game));
 
         public bool Leftover => Game != null && !Installed && (OwnConfig() || File.Exists(Path.Combine(Paths.Home(Game), "deSwitcher.Core.dll")));
 
@@ -205,6 +228,7 @@ namespace DeSwitcher.Patcher.Logic
             KeepOther();
             File.Copy(Path.Combine(Paths.DoorstopSource(Game), "version.dll"), Paths.Proxy(Game), true);
             File.Copy(Path.Combine(Paths.DoorstopSource(Game), "doorstop_config.ini"), Paths.DoorstopConfig(Game), true);
+            SecondDoor.Put(Game, OwnProxy);
             RefreshInstalled();
             if (!Installed)
                 throw new IOException(Loc.T("file.gone"));
@@ -222,6 +246,7 @@ namespace DeSwitcher.Patcher.Logic
             if (OwnConfig())
             {
                 File.Delete(Paths.Proxy(Game));
+                SecondDoor.Take(Game, OwnProxy);
                 File.Delete(Paths.DoorstopConfig(Game));
                 PutBack(Paths.Proxy(Game));
                 PutBack(Paths.DoorstopConfig(Game));
@@ -262,6 +287,7 @@ namespace DeSwitcher.Patcher.Logic
         public bool PayloadOutdated() => !PayloadOlder() && (
             (!RunsFromGame && Payload.Differs(payloadDir, Game))
             || Payload.Differ(Path.Combine(payloadDir, "Doorstop", "version.dll"), Paths.Proxy(Game))
+            || SecondDoor.Missing(Game, SecondDoor.Source(payloadDir))
             || Hook.IsApplied(GameLocator.ManagedDir(Game)));
 
         public static bool GameRunning()
@@ -272,7 +298,29 @@ namespace DeSwitcher.Patcher.Logic
             return running.Length > 0;
         }
 
-        public void SaveState() => State.Save(Paths.State(Game));
+        private DateTime stateTime;
+
+        private DateTime StateTime() => File.GetLastWriteTimeUtc(GuardState.FileOf(Paths.State(Game)));
+
+        public void Trust(params string[] hashes)
+        {
+            State = GuardState.Change(Paths.State(Game), State, hashes, null);
+            stateTime = StateTime();
+        }
+
+        public bool Reread()
+        {
+            if (!guardLoaded || Game == null || StateTime() == stateTime)
+                return false;
+            var fresh = GuardState.Load(Paths.State(Game));
+            if (fresh.Unread)
+                return false;
+            stateTime = StateTime();
+            State = fresh;
+            return true;
+        }
+
+        public HashSet<string> KeptOff() => new HashSet<string>(Store.Read<SecurityBook>(Path.Combine(Paths.Home(Game), "security.json"), out _).Clean().KeptOff);
 
         public void Dispose()
         {

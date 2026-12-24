@@ -39,15 +39,23 @@ namespace DeSwitcher.Runtime
                 Pending.Insert(0, new DangerEntry { Folder = folder, Name = Path.GetFileName(folder), Rival = true });
         }
 
-        public static DangerEntry Take()
+        public static DangerEntry TakeLoader()
         {
             lock (Gate)
             {
-                if (Pending.Count == 0)
-                    return null;
-                var first = Pending[0];
-                Pending.RemoveAt(0);
+                var first = Pending.Find(e => e.Verdict == null);
+                Pending.Remove(first);
                 return first;
+            }
+        }
+
+        public static List<DangerEntry> TakeMods()
+        {
+            lock (Gate)
+            {
+                var mods = Pending.FindAll(e => e.Verdict != null);
+                Pending.RemoveAll(mods.Contains);
+                return mods;
             }
         }
 

@@ -8,6 +8,7 @@ using System.Threading;
 using DeSwitcher.Runtime;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace DeSwitcher.Modes
 {
@@ -38,6 +39,16 @@ namespace DeSwitcher.Modes
 
             TryPatchLook(harmony, typeof(CatalogBehaviour), "set_SelectedCategory", nameof(BeforeCategory), true);
             TryPatchLook(harmony, typeof(ModListUiBehaviour), "UpdateUi", nameof(BeforeModList), true);
+            TryPatchLook(harmony, typeof(CatalogBehaviour), "SetCategory", nameof(BeforeSetCategory), true);
+            TryPatchLook(harmony, typeof(CatalogBehaviour), "SetFilter", nameof(BeforeFilter), true);
+            TryPatchLook(harmony, typeof(CatalogBehaviour), "CreateCategoryButtons", nameof(AfterCategoryButtons), false);
+            TryPatchLook(harmony, typeof(CatalogDropdownBehaviour), "Drop", nameof(BeforeDrop), true);
+            TryPatchLook(harmony, typeof(ContextMenuBehaviour), "MergeButtons", nameof(AfterMenuButtons), false);
+            TryPatchLook(harmony, typeof(ItemButtonBehaviour), "OnPointerDown", nameof(BeforeTilePressed), true);
+            TryPatchLook(harmony, typeof(ItemButtonBehaviour), "ShowInfoDialog", nameof(BeforeSaveInfo), true);
+            TryPatchLook(harmony, typeof(ItemButtonBehaviour), "ShowInfoDialog", nameof(AfterSaveInfo), false);
+            TryPatchLook(harmony, typeof(ContraptionSerialiser), "SaveContraption", nameof(AfterSaved), false);
+            TryPatchSpawn(harmony);
             TryPatchCatalogStart(harmony);
             TryPatchLook(harmony, typeof(HasTooltipBehaviour), "OnPointerEnter", nameof(BeforeTipShown), true);
             TryPatchLook(harmony, typeof(HasTooltipBehaviour), "OnPointerExit", nameof(BeforeTipHidden), true);
@@ -45,12 +56,22 @@ namespace DeSwitcher.Modes
             TryPatchLook(harmony, typeof(CatalogBehaviour), "SaveToyboxElementSize", nameof(BeforeSaveWidth), true);
             TryPatchLook(harmony, typeof(ContextMenuBehaviour), "Show", nameof(BeforeContextMenu), true);
 
+            GameText.Apply(harmony);
             GameFixes.Apply(harmony, loader.GameMetaForAssembly);
+            HeldPrefabs.Watch();
+            AdGuard.Apply(harmony);
 
             ModLoaderRegistry.AddLoader(loader);
             Log.Info("CSharpModLoader registered");
 
             new GameObject("deSwitcherInit").AddComponent<ModInitDriver>();
+            Diagnostics.Mods = Troubles.Report;
+            SafeMode.Left += () =>
+            {
+                loader.Clear();
+                Preload();
+            };
+            SafeMode.Decide(CrashGuard.Blamed);
             Preload();
         }
 
@@ -80,6 +101,68 @@ namespace DeSwitcher.Modes
                 Log.Warn(type.Name + "." + method + " kept as it is: " + e.Message);
             }
         }
+
+        private static void TryPatchSpawn(Harmony harmony)
+        {
+            try
+            {
+                harmony.Patch(AccessTools.Method(typeof(CatalogBehaviour), "Spawn", new[] { typeof(SpawnableAsset), typeof(bool) }), postfix: new HarmonyMethod(typeof(RegistryMode), nameof(AfterUserSpawn)));
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Recently used items are off: " + e.Message);
+            }
+        }
+
+        private static bool BeforeTilePressed(ItemButtonBehaviour __instance, PointerEventData eventData)
+        {
+            bool asked = false;
+            Tiles(() => asked = SaveMods.Pressed(__instance, eventData));
+            return !asked;
+        }
+
+        private static void BeforeSaveInfo(ItemButtonBehaviour __instance) => Tiles(() => SaveMods.Heal(__instance.Local));
+
+        private static void AfterSaveInfo(ItemButtonBehaviour __instance) => Tiles(() => SaveMods.Describe(__instance.Local));
+
+        private static void AfterSaved(ContraptionMetaData __result) => Tiles(() => SaveMods.Saved(__result));
+
+        private static void AfterUserSpawn(SpawnableAsset e) => Tiles(() => Shelves.Spawned(e));
+
+        private static bool BeforeSetCategory(CatalogBehaviour __instance, Category category)
+        {
+            bool own = false;
+            Tiles(() => own = Shelves.Select(__instance, category));
+            return !own;
+        }
+
+        private static bool BeforeFilter(CatalogBehaviour __instance, string filter)
+        {
+            bool done = false;
+            Tiles(() => done = Shelves.Filter(__instance, filter));
+            return !done;
+        }
+
+        private static void AfterCategoryButtons(CatalogBehaviour __instance) => Tiles(() =>
+        {
+            Kit.Learn(__instance.TooltipText, null);
+            Shelves.Buttons(__instance);
+        });
+
+        private static bool BeforeDrop(CatalogDropdownBehaviour __instance, ref bool ___clicked, float ___itemY, float ___moveAmount)
+        {
+            try
+            {
+                return Shelves.Drop(__instance, ref ___clicked, ___itemY, ___moveAmount);
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Category rows failed: " + e);
+                return true;
+            }
+        }
+
+        private static void AfterMenuButtons(List<ContextMenuButton> __result) => Tiles(() => ItemSource.AddToMenu(__result));
 
         private static void TryPatchCatalogStart(Harmony harmony)
         {
@@ -139,7 +222,11 @@ namespace DeSwitcher.Modes
             }
         }
 
-        private static void AfterCatalogStart(CatalogBehaviour __instance) => Tiles(() => CatalogDock.Attach(__instance));
+        private static void AfterCatalogStart(CatalogBehaviour __instance)
+        {
+            Tiles(() => CatalogDock.Attach(__instance));
+            Tiles(() => Shelves.Opened(__instance));
+        }
 
         private static void AfterCatalogToggle(CatalogToggleBehaviour __instance) => CatalogDock.AfterToggle(__instance);
 
@@ -157,12 +244,18 @@ namespace DeSwitcher.Modes
 
         public static void AfterItemButtons(CatalogBehaviour __instance) => Tiles(() =>
         {
+            Shelves.NewTiles();
             LinkTiles.Create(__instance);
             ModsPage.Remember(__instance);
+            ModItems.Learn(__instance);
             ItemKeys.Mark(__instance);
         });
 
-        public static void AfterCategory(CatalogBehaviour __instance) => Tiles(() => LinkTiles.ShowFor(__instance));
+        public static void AfterCategory(CatalogBehaviour __instance) => Tiles(() =>
+        {
+            LinkTiles.ShowFor(__instance);
+            Shelves.Shown(__instance);
+        });
 
         public static void AfterFilter(string filter) => Tiles(() => LinkTiles.Filter(filter));
 
@@ -192,15 +285,22 @@ namespace DeSwitcher.Modes
             {
                 try
                 {
-                    ModUpdates.InstallReady(dir.FullName);
+                    if (!SafeMode.On)
+                        ModUpdates.InstallReady(dir.FullName);
                 }
                 catch (Exception e)
                 {
                     Log.Warn("Mod updates not installed: " + e.Message);
                 }
             }
-            var jobs = FindJobs(dir);
+            var jobs = FindJobs(dir).OrderBy(j => CSharpModInfo.Read(j.Folder.FullName)?.Active == false).ToList();
             preloadStarted = true;
+            if (SafeMode.On)
+            {
+                foreach (var job in jobs)
+                    loader.Rest(job);
+                return;
+            }
             if (jobs.Count == 0)
             {
                 Log.Info("Preload: no mods found in " + dir.FullName);
@@ -211,6 +311,7 @@ namespace DeSwitcher.Modes
                 }) { IsBackground = true }.Start();
                 return;
             }
+            ModReport.Done = 0;
             ModReport.Total = jobs.Count;
             ModReport.Busy = true;
             var atStart = System.Threading.Tasks.Task.Run(() => Refresher.Remember(jobs));
@@ -271,6 +372,7 @@ namespace DeSwitcher.Modes
                         CheckFolders(dir.FullName);
                         WarnTwins();
                         ModReport.Busy = false;
+                        Care.AfterUpdate();
                         Log.Info("Preloaded " + jobs.Count + " mods in " + watch.Elapsed.TotalSeconds.ToString("0.0") + " s on " + workers + " threads, " + built + " compiled");
                         StartRefresher(dir, atStart.Result);
                     }
@@ -318,7 +420,7 @@ namespace DeSwitcher.Modes
         private static void Fail(DirectoryInfo folder, Exception e)
         {
             Log.Error("Preload " + folder.Name + " failed: " + e);
-            ModReport.Add(folder.FullName, folder.Name, DeSwitcher.Core.ModStatus.Clean, false, true);
+            ModReport.Add(folder.FullName, folder.Name, DeSwitcher.Core.ModStatus.Clean, false, true, error: e.ToString());
         }
 
         private static readonly Dictionary<string, ModFolderSource> sources = new Dictionary<string, ModFolderSource>(StringComparer.OrdinalIgnoreCase);
@@ -338,13 +440,14 @@ namespace DeSwitcher.Modes
         {
             var found = new List<ModJob>();
             WorkshopUnread = false;
+            var skipped = new List<ModTwin>();
             try
             {
                 string gameDir = Path.GetFullPath(".");
                 var items = DeSwitcher.Core.WorkshopFolders.Installed(gameDir);
                 if (items.Count == 0)
                     return found;
-                var names = new HashSet<string>(local.Select(j => Title(CSharpModInfo.Read(j.Folder.FullName))).Where(n => n != null), StringComparer.OrdinalIgnoreCase);
+                var names = local.Select(j => CSharpModInfo.Read(j.Folder.FullName)).Where(i => i != null).GroupBy(Title, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
                 var source = Source(new DirectoryInfo(DeSwitcher.Core.WorkshopFolders.ContentDir(gameDir)));
                 foreach (var item in items)
                 {
@@ -359,8 +462,10 @@ namespace DeSwitcher.Modes
                     }
                     if (info == null)
                         continue;
-                    if (names.Contains(Title(info)))
+                    if (names.TryGetValue(Title(info), out var own))
                     {
+                        info.WorkshopItem = item.Key;
+                        skipped.Add(new ModTwin { Kept = own, Other = info });
                         Log.Info("Workshop " + item.Key + " (" + info.Name + ") skipped: the same mod is in the Mods folder");
                         continue;
                     }
@@ -371,12 +476,15 @@ namespace DeSwitcher.Modes
             catch (Exception e)
             {
                 WorkshopUnread = true;
+                skipped = null;
                 Log.Warn("Workshop mods not read: " + e.Message);
             }
+            if (skipped != null)
+                ModTwins.Workshop = skipped;
             return found;
         }
 
-        private static string Title(CSharpModInfo info) => info == null ? null : info.Name.Trim() + "\n" + string.Join(",", info.Authors).Trim();
+        internal static string Title(CSharpModInfo info) => info == null ? null : info.Name.Trim() + "\n" + string.Join(",", info.Authors).Trim();
 
         private static readonly FieldInfo catalogMain = AccessTools.Field(GameTypes.Find("CatalogBehaviour"), "Main");
 
@@ -414,6 +522,8 @@ namespace DeSwitcher.Modes
                 return;
             Refresher.Tick();
             MirrorLegacy();
+            if (!GameStart.Ready)
+                return;
             foreach (var lm in loader.Loaded)
             {
                 if (!lm.Info.Active || lm.Assembly == null || lm.OnLoadTried)
@@ -456,6 +566,8 @@ namespace DeSwitcher.Modes
                     RebuildCategories(main);
                 if (added > 0)
                     AccessTools.Method(main.GetType(), "CreateItemButtons")?.Invoke(main, null);
+                Tiles(Shelves.Restore);
+                HeldPrefabs.Hold();
                 Log.Info("Added " + added + " items of mods that finished loading after the map opened");
             }
             catch (Exception e)
@@ -475,30 +587,44 @@ namespace DeSwitcher.Modes
             var create = AccessTools.Method(main.GetType(), "CreateCategoryButtons");
             if (container == null || create == null)
                 return;
-            foreach (var dropdown in container.GetComponentsInChildren<CatalogDropdownBehaviour>(true))
-                foreach (var extra in dropdown.CategoryContainers)
-                    if (extra != null)
-                        UnityEngine.Object.Destroy(extra);
-            foreach (var child in container.Cast<Transform>().ToList())
-                UnityEngine.Object.Destroy(child.gameObject);
-            create.Invoke(main, null);
+            CatalogDock.Around(() =>
+            {
+                foreach (var dropdown in container.GetComponentsInChildren<CatalogDropdownBehaviour>(true))
+                    foreach (var extra in dropdown.CategoryContainers)
+                        if (extra != null)
+                            Discard(extra);
+                foreach (var child in container.Cast<Transform>().ToList())
+                    Discard(child.gameObject);
+                create.Invoke(main, null);
+            });
             builtCategories = CategoryCount(main);
         }
 
+        private static void Discard(GameObject old)
+        {
+            old.SetActive(false);
+            old.transform.SetParent(null, false);
+            UnityEngine.Object.Destroy(old);
+        }
+
         private static MethodInfo legacyListChange;
+        private static object mirrored;
+        private static int mirroredCount;
 
         private static void MirrorLegacy()
         {
             if (loader == null)
                 return;
             bool changed = false;
-            foreach (var lm in loader.Loaded)
+            var now = loader.Loaded;
+            bool recount = !ReferenceEquals(now, mirrored) || ModLoader.LoadedMods.Count != mirroredCount;
+            foreach (var lm in now)
             {
                 CSharpModLoader.EnsureMeta(lm);
                 var meta = lm.GameMeta as ModMetaData;
                 if (meta == null)
                     continue;
-                if (!ModLoader.LoadedMods.Contains(meta))
+                if (recount && !ModLoader.LoadedMods.Contains(meta))
                 {
                     ModLoader.LoadedMods.Add(meta);
                     changed = true;
@@ -512,6 +638,8 @@ namespace DeSwitcher.Modes
                     changed = true;
                 }
             }
+            mirrored = now;
+            mirroredCount = ModLoader.LoadedMods.Count;
             if (changed)
                 ListChanged();
         }
@@ -583,22 +711,26 @@ namespace DeSwitcher.Modes
 
         private static readonly MethodInfo resetMain = AccessTools.Method(GameTypes.Find("ModificationManager"), "InvokeMain");
 
-        private static void AfterPopulate()
+        private static void AfterPopulate(CatalogBehaviour __instance)
         {
+            Tiles(() => Shelves.Learn(__instance));
             try
             {
                 resetMain?.Invoke(null, null);
                 ItemList("Modification")?.Clear();
                 Traverse.Create(GameTypes.Find("ModAPI")).Property("Draw").SetValue(Traverse.Create(GameTypes.Find("ModdingApi")).Property("Draw").GetValue());
                 applied.Clear();
+                ModClashes.Clear();
                 startedScripts.Clear();
                 lateMods = false;
+                HeldPrefabs.BeforeMods();
                 foreach (var lm in loader.Loaded.Where(m => m.Info.Active && m.Assembly != null))
                 {
                     Start(lm, true);
                 }
                 ApplyModifications();
                 InstantiateBackgroundScripts();
+                HeldPrefabs.AfterMods(__instance.Catalog.Items.Where(i => i != null && i.Prefab != null).Select(i => i.Prefab));
                 builtCategories = CategoryCount(CatalogMain());
                 populated = CatalogMain();
             }
@@ -686,7 +818,8 @@ namespace DeSwitcher.Modes
                 }
                 catch (Exception e)
                 {
-                    Log.Error("ApplyModification failed: " + e);
+                    if (!ModClashes.Note(mod as SpawnableModification, info as CSharpModInfo, main as CatalogBehaviour))
+                        Log.Error("ApplyModification failed: " + e);
                 }
             }
             return added;
@@ -792,9 +925,10 @@ namespace DeSwitcher.Modes
 
         private void Update()
         {
+            LoadMemory.Tick();
             if (Time.unscaledTime >= nextDrive)
             {
-                nextDrive = Time.unscaledTime + 0.25f;
+                nextDrive = Time.unscaledTime + (GameStart.Ready ? 0.25f : 0.05f);
                 RegistryMode.DriveInit();
             }
             int count = RegistryMode.LoadedCount;

@@ -18,7 +18,6 @@ namespace DeSwitcher.Patcher.Views
             Line(2, Word(Loc.T("info.game") + " ", 16), new Ink { Text = "People Playground" + (gameVersion == null ? "" : " " + gameVersion), Size = 16, Bold = true });
             Line(28, new Ink { Text = Loc.T("info.team"), Size = 16, Bold = true });
             Person("info.helper", "mariittov");
-            Person("info.concept", "quickness");
 
             var report = new Button { Content = Loc.T("info.report"), Style = (Style)Application.Current.FindResource("Box"), Width = 280, Height = 34, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 34, 0, 0) };
             report.Click += (s, e) =>

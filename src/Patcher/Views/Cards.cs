@@ -67,18 +67,21 @@ namespace DeSwitcher.Patcher.Views
     public sealed class ModsView : CardList
     {
         public event Action<List<ModScan>, bool> Turn;
+        public event Action<List<ModScan>> Decide;
+        public static bool Checking;
 
         private readonly List<ModScan> scans;
         private readonly Dictionary<ModScan, Card> cards = new Dictionary<ModScan, Card>();
         private readonly TextBox filter;
+        private readonly Button held;
 
         public ModsView(List<ModScan> scans) : base(scans.Count == 0 ? Loc.T("scan.none") : null)
         {
             this.scans = scans;
             var row = new Grid { Height = 36, Margin = new Thickness(0, 0, 0, 9) };
             row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            for (int i = 0; i < 3; i++)
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var box = new Grid { Background = (Brush)Application.Current.FindResource("Panel") };
             var hint = new TextBlock { Text = Loc.T("search"), FontSize = 17, FontWeight = FontWeights.Bold, Opacity = 0.16, Margin = new Thickness(11, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
@@ -107,25 +110,38 @@ namespace DeSwitcher.Patcher.Views
             box.Children.Add(filter);
             box.Children.Add(clear);
             row.Children.Add(box);
-            row.Children.Add(All(Loc.T("on.all"), 1, true));
-            row.Children.Add(All(Loc.T("off.all"), 2, false));
+            held = Tool("", 1, () => Decide?.Invoke(scans.Where(Stopped).ToList()));
+            row.Children.Add(held);
+            row.Children.Add(All(Loc.T("on.all"), 2, true));
+            row.Children.Add(All(Loc.T("off.all"), 3, false));
             Children.Add(row);
 
             foreach (var scan in scans.OrderBy(s => s.Info.Name ?? "", StringComparer.CurrentCultureIgnoreCase))
             {
-                var card = Card.Of(scan, () => Turn?.Invoke(new List<ModScan> { scan }, !scan.Info.Active));
+                var card = Card.Of(scan, () => Turn?.Invoke(new List<ModScan> { scan }, !scan.Info.Active), () => Decide?.Invoke(new List<ModScan> { scan }));
                 cards[scan] = card;
                 Add(card);
             }
+            Count();
+        }
+
+        private void Count()
+        {
+            int stopped = scans.Count(Stopped);
+            held.Content = Loc.T("held") + stopped;
+            held.Visibility = stopped > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         public static bool Stopped(ModScan scan) =>
             scan.Verdict != null && (scan.Verdict.Status == ModStatus.Dangerous || scan.Verdict.Status == ModStatus.Blocked || scan.Verdict.Status == ModStatus.Tampered);
 
-        private Button All(string text, int column, bool on)
+        private Button All(string text, int column, bool on) =>
+            Tool(text, column, () => Turn?.Invoke(scans.Where(x => !Stopped(x) && x.Info.Active != on).ToList(), on));
+
+        private static Button Tool(string text, int column, Action act)
         {
             var b = new Button { Content = text, Style = (Style)Application.Current.FindResource("Box"), FontSize = 13, Margin = new Thickness(9, 0, 0, 0) };
-            b.Click += (s, e) => Turn?.Invoke(scans.Where(x => !Stopped(x) && x.Info.Active != on).ToList(), on);
+            b.Click += (s, e) => act();
             SetColumn(b, column);
             return b;
         }
@@ -134,6 +150,7 @@ namespace DeSwitcher.Patcher.Views
         {
             foreach (var card in cards.Values)
                 card.Show();
+            Count();
         }
 
         private void Filter()
@@ -165,7 +182,7 @@ namespace DeSwitcher.Patcher.Views
         private readonly StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 6, 6) };
         private readonly Dots state = new Dots { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         private readonly Border label;
-        private Button toggle;
+        private Button toggle, decide;
         private Ink source;
 
         private Card()
@@ -189,11 +206,12 @@ namespace DeSwitcher.Patcher.Views
             box.MouseLeave += (s, e) => box.Background = Look("Panel");
         }
 
-        public static Card Of(ModScan scan, Action turn)
+        public static Card Of(ModScan scan, Action turn, Action choose)
         {
             var card = new Card { scan = scan };
             card.Fill(scan.Info, card.From());
             card.toggle = card.Button("", turn);
+            card.decide = card.Button(Loc.T("decide"), choose);
             card.Show();
             return card;
         }
@@ -207,7 +225,7 @@ namespace DeSwitcher.Patcher.Views
             card.Fill(ModMeta.Read(mod.Path) ?? new ModInfo { Name = mod.Name, Author = "", Description = "", GameVersion = "" }, null);
             card.State(Loc.T("state.quarantine"), "Orange");
             card.Button(Loc.T("quarantine.restore"), restore);
-            card.Button(Loc.T("quarantine.delete"), delete);
+            card.Button(Loc.T(mod.WorkshopId != null ? "quarantine.steam" : "quarantine.delete"), delete);
             return card;
         }
 
@@ -262,7 +280,9 @@ namespace DeSwitcher.Patcher.Views
         {
             bool on = scan.Info.Active, stopped = ModsView.Stopped(scan);
             if (stopped)
-                State(Loc.T("state.dangerous"), "Red");
+                State(Loc.T(scan.Verdict.CanTrust ? "state.held" : "state.dangerous"), scan.Verdict.CanTrust ? "Orange" : "Red");
+            else if (scan.Verdict == null && ModsView.Checking && on)
+                State(Loc.T("state.checking"), "Text");
             else if (scan.Verdict != null && scan.Verdict.Status == ModStatus.Suspicious && scan.Verdict.Findings.Count > 0 && scan.Verdict.Findings.All(f => f.RuleId == "compile-failed"))
                 State(Loc.T("state.error"), "Orange");
             else if (scan.Verdict != null && scan.Verdict.Status == ModStatus.Suspicious)
@@ -273,6 +293,7 @@ namespace DeSwitcher.Patcher.Views
             source.Text = From();
             toggle.Content = Loc.T(on ? "turn.off" : "turn.on");
             toggle.Visibility = stopped ? Visibility.Collapsed : Visibility.Visible;
+            decide.Visibility = stopped ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 

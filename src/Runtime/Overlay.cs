@@ -9,13 +9,19 @@ namespace DeSwitcher.Runtime
 {
     public sealed class Overlay : MonoBehaviour
     {
-        private bool ru;
+        private static bool historyOpen;
+        private System.Collections.Generic.List<SecurityNote> notes;
+
+        public static void ShowHistory() => historyOpen = true;
+
+        private static bool ru => Bootstrap.Ru;
         private bool listOpen;
         private bool welcome;
         private bool welcomeChecked;
         private bool migrated;
         private Vector2 scroll;
         private bool crashSeen;
+        private bool safeSeen;
         private string updatedTo;
 
         private static bool InMenu;
@@ -26,7 +32,6 @@ namespace DeSwitcher.Runtime
 
         private void Awake()
         {
-            ru = Bootstrap.Ru;
             SceneManager.activeSceneChanged += (from, to) => SceneChanged(to);
             SceneChanged(SceneManager.GetActiveScene());
             try
@@ -45,28 +50,39 @@ namespace DeSwitcher.Runtime
 
         private void SceneChanged(Scene scene)
         {
+            if (InMenu)
+                SafeMode.Reached();
             InMenu = scene.name == "Menu";
             useGUILayout = InMenu;
             enabled = InMenu;
             WindowOpen &= InMenu;
+            historyOpen = false;
         }
 
         private bool CrashShown => !crashSeen && !ModReport.Busy && CrashGuard.SkippedNow.Count > 0;
+
+        private bool SafeShown => SafeMode.On && !safeSeen && !ModReport.Busy;
 
         internal static bool WindowOpen { get; private set; }
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(KeyCode.Escape) && !DangerWindow.Showing)
             {
                 crashSeen |= CrashShown;
-                listOpen = false;
+                safeSeen |= SafeShown;
+                if (!historyOpen)
+                    listOpen = false;
+                historyOpen = false;
             }
-            WindowOpen = InMenu && (CrashShown || welcome || listOpen);
+            WindowOpen = InMenu && (CrashShown || SafeShown || welcome || listOpen || historyOpen);
+            if (!historyOpen)
+                notes = null;
             if (welcomeChecked || ModReport.Busy || !InMenu || Time.realtimeSinceStartup < 3f)
                 return;
             welcomeChecked = true;
             Bootstrap.ConfirmUpdate();
+            SafeMode.Reached();
             migrated = File.Exists(MigratedFile);
             welcome = migrated || !File.Exists(WelcomeFile);
         }
@@ -82,10 +98,52 @@ namespace DeSwitcher.Runtime
                 return;
             if (CrashShown)
                 DrawCrash();
+            else if (SafeShown)
+                DrawSafe();
             else if (welcome)
                 DrawWelcome();
+            else if (historyOpen)
+                DrawHistory();
             else if (listOpen)
                 DrawList();
+        }
+
+        private void DrawHistory()
+        {
+            if (notes == null)
+                notes = Protection.Notes();
+            Ui.Overlay();
+            var box = Ui.Window(820, Mathf.Min(Ui.H - 80, 190 + Mathf.Max(2, notes.Count) * 54));
+            GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
+            Ui.Header(ru ? "журнал защиты" : "protection history", Ui.Title);
+            GUILayout.Space(10);
+            scroll = Ui.BeginScroll(scroll);
+            if (notes.Count == 0)
+                GUILayout.Label(ru ? "Пока пусто: предупреждений и решений не было." : "Nothing yet: no warnings and no decisions.", Ui.Small);
+            var name = new GUIStyle(Ui.Body) { wordWrap = false, richText = false, clipping = TextClipping.Clip };
+            var line = new GUIStyle(Ui.Small) { richText = false, wordWrap = false, clipping = TextClipping.Overflow };
+            var date = new GUIStyle(Ui.Small) { alignment = TextAnchor.UpperRight };
+            foreach (var note in notes.Take(100))
+            {
+                GUILayout.BeginHorizontal(GUILayout.Height(49));
+                GUILayout.BeginVertical();
+                GUILayout.Label(Ui.Cut(note.Mod, 60), name, GUILayout.Width(580), GUILayout.Height(23));
+                GUILayout.Label(Ui.Cut(Abilities.Event(note, ru), 95), line, GUILayout.Width(580), GUILayout.Height(22));
+                GUILayout.EndVertical();
+                GUILayout.FlexibleSpace();
+                GUILayout.Label(note.Time.ToString(ru ? "dd.MM.yyyy HH:mm" : "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture), date, GUILayout.Width(140));
+                GUILayout.Space(10);
+                GUILayout.EndHorizontal();
+                Ui.Fill(GUILayoutUtility.GetRect(1, 1, GUILayout.ExpandWidth(true)), new Color(1f, 1f, 1f, 0.07f));
+            }
+            Ui.EndScroll();
+            GUILayout.Space(14);
+            GUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            if (Ui.Button(ru ? "Закрыть" : "Close", GUILayout.Width(170), GUILayout.Height(42)))
+                historyOpen = false;
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
         }
 
         private const float Closed = 34f, Slide = 0.22f, Linger = 5f;
@@ -100,6 +158,8 @@ namespace DeSwitcher.Runtime
                 text = "deSwitcher " + Bootstrap.Version + "  ·  " + TroubleText.Badge(Bootstrap.Trouble, ru);
             else if (ModReport.Busy)
                 text = "deSwitcher  ·  " + (ru ? "загрузка модов " : "loading mods ") + ModReport.Done + " / " + ModReport.Total;
+            else if (SafeMode.On)
+                text = "deSwitcher " + Bootstrap.Version + "  ·  " + (ru ? "игра без модов, нажмите, чтобы вернуть" : "no mods this time, click to bring them back") + News();
             else if (!Bootstrap.GuardReady)
                 text = "deSwitcher " + Bootstrap.Version + "  ·  " + (ru ? "защита выключена" : "protection off");
             else
@@ -113,7 +173,7 @@ namespace DeSwitcher.Runtime
                 calmSince = Time.unscaledTime;
             if (Event.current.type == EventType.Repaint)
             {
-                bool show = over || broken || ModReport.Busy || !Bootstrap.GuardReady || ModReport.Notice(ru) != null || Time.unscaledTime - calmSince < Linger;
+                bool show = over || broken || SafeMode.On || ModReport.Busy || !Bootstrap.GuardReady || ModReport.Notice(ru) != null || Time.unscaledTime - calmSince < Linger;
                 open = Mathf.MoveTowards(open, show ? 1f : 0f, Time.unscaledDeltaTime / Slide);
                 Ui.Fill(rect, new Color(0.07f, 0.07f, 0.075f, 0.94f * slide));
             }
@@ -142,6 +202,11 @@ namespace DeSwitcher.Runtime
 
         private void Click(bool broken)
         {
+            if (SafeMode.On && !broken)
+            {
+                safeSeen = false;
+                return;
+            }
             if (listOpen || broken || ModUpdates.NewSelfVersion != null || ModUpdates.Count > 0 || !File.Exists(LauncherExe) || InGameCompiler.Wine != null)
                 listOpen = !listOpen;
             else
@@ -166,7 +231,7 @@ namespace DeSwitcher.Runtime
         {
             string notice = ModReport.Notice(ru);
             if (notice != null)
-                return "  ·  " + notice;
+                return "  ·  " + Ui.Cut(notice, Mathf.Max(40, (int)((Ui.W - 400f) / 8f)));
             if (updatedTo != null)
                 return ru ? "  ·  обновлён" : "  ·  just updated";
             if (ModUpdates.NewSelfVersion != null)
@@ -200,6 +265,7 @@ namespace DeSwitcher.Runtime
             var box = Ui.Window(640, migrated ? 290 : 250);
             GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
             Ui.Header(ru ? "deswitcher включён" : "deswitcher is on", Ui.Title);
+            Ui.Language(new Rect(box.width - 52f - 96f, 0f, 96f, 30f));
             GUILayout.Space(8);
             GUILayout.Label(ru
                 ? "Проверено модов: " + loaded + ", заблокировано: " + blocked + "."
@@ -225,6 +291,33 @@ namespace DeSwitcher.Runtime
                     Log.Warn("Welcome state not saved: " + e.Message);
                 }
             }
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private void DrawSafe()
+        {
+            Ui.Overlay();
+            var box = Ui.Window(640, 270);
+            GUILayout.BeginArea(new Rect(box.x + 26, box.y + 22, box.width - 52, box.height - 44));
+            Ui.Header(ru ? "игра запущена без модов" : "the game runs without mods", Ui.Title);
+            GUILayout.Space(8);
+            GUILayout.Label(SafeMode.Reason == SafeMode.Why.Crashes
+                ? (ru ? "Игра два раза подряд не дошла до меню, поэтому deSwitcher не стал загружать моды." : "The game did not reach the menu twice in a row, so deSwitcher did not load any mods.")
+                : SafeMode.Reason == SafeMode.Why.Shift
+                    ? (ru ? "При запуске был зажат Shift, поэтому моды не загружены." : "Shift was held at the start, so the mods were not loaded.")
+                    : (ru ? "Вы просили запустить игру без модов." : "You asked to start the game without mods."), Ui.Body);
+            GUILayout.Label(ru ? "Моды и настройки на месте. В меню модов можно выключить те, что мешают, а потом загрузить остальные." : "Your mods and settings are in place. Turn off the ones that cause trouble in the mods menu, then load the rest.", Ui.Body);
+            GUILayout.FlexibleSpace();
+            GUILayout.BeginHorizontal();
+            if (Ui.Button(ru ? "Загрузить моды" : "Load the mods", GUILayout.Width(200), GUILayout.Height(42)))
+            {
+                safeSeen = true;
+                SafeMode.Leave();
+            }
+            GUILayout.FlexibleSpace();
+            if (Ui.Button(ru ? "Пока без модов" : "Not now", GUILayout.Width(200), GUILayout.Height(42)))
+                safeSeen = true;
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
@@ -268,6 +361,8 @@ namespace DeSwitcher.Runtime
             GUILayout.BeginHorizontal();
             Ui.Header(ru ? "моды" : "mods", Ui.Title);
             GUILayout.FlexibleSpace();
+            Ui.Language(GUILayoutUtility.GetRect(96f, 30f, GUILayout.Width(96f), GUILayout.Height(30f)));
+            GUILayout.Space(12);
             GUILayout.Label(mods.Count.ToString(), new GUIStyle(Ui.Mono) { alignment = TextAnchor.MiddleRight }, GUILayout.Height(Ui.Title.lineHeight + 6));
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
@@ -314,8 +409,12 @@ namespace DeSwitcher.Runtime
                 OpenLauncher();
             if (AutoRefresh.Supported && Ui.Button((ru ? "Без перезапуска: " : "No restart: ") + (AutoRefresh.On ? (ru ? "вкл" : "on") : (ru ? "выкл" : "off")), GUILayout.Height(42)))
                 AutoRefresh.On = !AutoRefresh.On;
+            if (Ui.Button(ru ? "Журнал" : "History", GUILayout.Height(42)))
+                historyOpen = true;
+            if (Ui.Button(ru ? "Скопировать отчёт" : "Copy report", GUILayout.Height(42)))
+                Diagnostics.Copy();
             GUILayout.FlexibleSpace();
-            bool close = Ui.Button(ru ? "Закрыть" : "Close", GUILayout.Width(170), GUILayout.Height(42));
+            bool close = Ui.Button(ru ? "Закрыть" : "Close", GUILayout.Width(110), GUILayout.Height(42));
             if (close)
                 listOpen = false;
             GUILayout.EndHorizontal();
@@ -337,14 +436,14 @@ namespace DeSwitcher.Runtime
             if (m.Status == ModStatus.Tampered)
                 return (ru ? "изменён" : "modified", Ui.Danger);
             if (!m.Loaded)
-                return (ru ? "заблокирован" : "blocked", Ui.Danger);
+                return m.Status == ModStatus.Dangerous ? (ru ? "ждёт решения" : "needs decision", Ui.Warning) : (ru ? "известная угроза" : "known threat", Ui.Danger);
             switch (m.Status)
             {
                 case ModStatus.FromSite: return (ru ? "с сайта" : "from site", Ui.Ok);
                 case ModStatus.Trusted: return (ru ? "доверенный" : "trusted", Ui.Trusted);
-                case ModStatus.Suspicious: return (ru ? "подозрительный" : "suspicious", Ui.Warning);
-                case ModStatus.Dangerous: return (ru ? "опасный, разрешён" : "dangerous, allowed", Ui.Danger);
-                default: return (ru ? "чисто" : "clean", Ui.Ok);
+                case ModStatus.Suspicious: return (ru ? "внимание" : "attention", Ui.Attention);
+                case ModStatus.Dangerous: return (ru ? "повышенный риск" : "elevated risk", Ui.Warning);
+                default: return (ru ? "ничего не найдено" : "nothing found", Ui.Dim);
             }
         }
 

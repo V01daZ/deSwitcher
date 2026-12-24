@@ -102,9 +102,19 @@ namespace DeSwitcher.Core
             public readonly Dictionary<string, MemberRule[]> Rules = new Dictionary<string, MemberRule[]>(StringComparer.Ordinal);
             public string FileUse, FileWrite, AbsolutePath, Climb, RiskyToken, RiskyName, LinkName, FileByName, LaunchTarget, WebUrl, Lookup, Invoke, SystemPlace, SensitiveTarget, TypeEnum, OpenUrl;
             public int Ups;
+            public bool Open;
+            public readonly List<KeyValuePair<string, bool>> Listed = new List<KeyValuePair<string, bool>>();
+            public readonly SortedSet<string> Hosts = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 
             public void Report(List<Finding> findings)
             {
+                foreach (var list in Listed)
+                {
+                    if (Open)
+                        TypeEnum = list.Key;
+                    if (list.Value)
+                        findings.Add(new Finding("reflection-dangerous", Open ? Severity.Dangerous : Severity.Suspicious, "type lookup + invoke @ " + list.Key));
+                }
                 if (FileUse != null && AbsolutePath != null && !findings.Any(f => f.RuleId == "fs-outside"))
                     findings.Add(new Finding("fs-outside", Severity.Dangerous, AbsolutePath));
                 if (FileUse != null && SystemPlace != null && !findings.Any(f => f.RuleId == "fs-outside"))
@@ -127,6 +137,9 @@ namespace DeSwitcher.Core
                     findings.Add(new Finding("reflection-dangerous", Severity.Dangerous, RiskyToken));
                 if (Lookup != null && Invoke != null && RiskyName != null)
                     findings.Add(new Finding("reflection-dangerous", Severity.Dangerous, RiskyName));
+                if (findings.Any(f => f.RuleId == "net"))
+                    foreach (string host in Hosts.Take(8))
+                        findings.Add(new Finding("host", Severity.Info, host));
             }
         }
 
@@ -171,6 +184,8 @@ namespace DeSwitcher.Core
             bool hasAbsolutePath = false;
             bool usesTypeEnum = false;
             bool usesReflectInvoke = false;
+            bool listsAssemblies = false;
+            bool asksObjectType = false;
             bool usesOpenUrl = false;
             bool hasWrite = false;
             bool sensitiveWriteTarget = false;
@@ -204,7 +219,11 @@ namespace DeSwitcher.Core
                     if (ScanRules.LooksLikeLaunchTarget(literal))
                         seen.LaunchTarget = where;
                     if (ScanRules.IsWebUrl(literal))
+                    {
                         seen.WebUrl = where;
+                        if (Uri.TryCreate(literal.Trim(), UriKind.Absolute, out var address) && address.Host.Length > 0)
+                            seen.Hosts.Add(address.Host);
+                    }
                     continue;
                 }
 
@@ -257,6 +276,9 @@ namespace DeSwitcher.Core
                     if (member != "GetNestedTypes")
                         seen.TypeEnum = where;
                 }
+                listsAssemblies |= key == ScanRules.ListAssemblies;
+                asksObjectType |= key == "System.Object::GetType";
+                seen.Open |= ScanRules.OpensAssembly(typeName, member);
                 if (ScanRules.ReflectInvokeMethods.Contains(key))
                 {
                     usesReflectInvoke = true;
@@ -274,6 +296,11 @@ namespace DeSwitcher.Core
             else if (hasWrite && sensitiveWriteTarget)
                 findings.Add(new Finding("fs-write", Severity.Dangerous, where));
 
+            if (listsAssemblies)
+            {
+                seen.Listed.Add(new KeyValuePair<string, bool>(where, usesReflectInvoke));
+                seen.Open |= asksObjectType;
+            }
             if (usesTypeEnum && usesReflectInvoke)
                 findings.Add(new Finding("reflection-dangerous", Severity.Dangerous, "type lookup + invoke @ " + where));
 
@@ -315,7 +342,8 @@ namespace DeSwitcher.Core
                         continue;
                     if (!self && owner.GetElementType() is TypeDefinition target && Outer(target) == type)
                         return false;
-                    if (ScanRules.TypeEnumMethods.Contains(owner.GetElementType().FullName + "::" + used.Name))
+                    string called = owner.GetElementType().FullName + "::" + used.Name;
+                    if (called == ScanRules.ListAssemblies || ScanRules.TypeEnumMethods.Contains(called))
                         return false;
                 }
             }

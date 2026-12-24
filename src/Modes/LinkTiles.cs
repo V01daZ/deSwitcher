@@ -78,6 +78,8 @@ namespace DeSwitcher.Modes
         private static readonly List<GameObject> tiles = new List<GameObject>();
         private static Sprite discord, mods;
 
+        public static int Count => tiles.Count(t => t != null);
+
         public static void Create(CatalogBehaviour catalog)
         {
             foreach (var old in tiles)

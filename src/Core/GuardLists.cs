@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -181,19 +182,40 @@ namespace DeSwitcher.Core
     {
         public HashSet<string> TrustedHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        [JsonIgnore]
+        public bool Unread;
+
+        public static string FileOf(string stateDir) => Path.Combine(stateDir, "state.json");
+
+        public static GuardState Change(string stateDir, GuardState known, IEnumerable<string> add, IEnumerable<string> remove)
+        {
+            var state = Load(stateDir);
+            if (state.Unread && known != null)
+                state.TrustedHashes.UnionWith(known.TrustedHashes);
+            state.Unread = false;
+            state.TrustedHashes.UnionWith((add ?? new string[0]).Where(h => !string.IsNullOrEmpty(h)));
+            state.TrustedHashes.ExceptWith((remove ?? new string[0]).Where(h => h != null));
+            state.Save(stateDir);
+            return state;
+        }
+
         public static GuardState Load(string stateDir)
         {
-            string file = Path.Combine(stateDir, "state.json");
+            string file = FileOf(stateDir);
             var state = new GuardState();
             if (!File.Exists(file))
                 return state;
             try
             {
-                var root = JObject.Parse(File.ReadAllText(file));
+                var root = JObject.Parse(Store.Text(file));
                 if (root["trusted"] is JArray arr)
                     foreach (var t in arr)
                         if (t.Type == JTokenType.String)
                             state.TrustedHashes.Add((string)t);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                state.Unread = true;
             }
             catch
             {
@@ -212,13 +234,9 @@ namespace DeSwitcher.Core
         public void Save(string stateDir)
         {
             Directory.CreateDirectory(stateDir);
-            string file = Path.Combine(stateDir, "state.json");
-            string tmp = file + ".tmp";
+            string file = FileOf(stateDir);
             var root = new JObject { ["trusted"] = new JArray(new SortedSet<string>(TrustedHashes, StringComparer.Ordinal)) };
-            File.WriteAllText(tmp, root.ToString(Formatting.Indented));
-            if (File.Exists(file))
-                File.Delete(file);
-            File.Move(tmp, file);
+            SafeFile.Write(file, root.ToString(Formatting.Indented));
         }
     }
 }

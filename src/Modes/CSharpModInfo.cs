@@ -65,13 +65,15 @@ namespace DeSwitcher.Modes
             };
         }
 
-        public void SaveActive()
+        public void SaveActive() => SaveActive(Active);
+
+        public void SaveActive(bool active)
         {
             string file = Path.Combine(Folder, "mod.json");
             try
             {
                 var j = JObject.Parse(File.ReadAllText(file));
-                j["Active"] = Active;
+                j["Active"] = active;
                 SafeFile.Write(file, j.ToString());
             }
             catch (Exception e)

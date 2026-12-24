@@ -12,7 +12,7 @@ namespace DeSwitcher.Modes
     {
         private static ItemKeys instance;
         private static readonly KeyCode[] Allowed = Enumerable.Range((int)KeyCode.A, 26).Concat(Enumerable.Range((int)KeyCode.Alpha0, 10))
-            .Concat(Enumerable.Range((int)KeyCode.Keypad0, 10)).Concat(Enumerable.Range((int)KeyCode.F1, 12)).Select(k => (KeyCode)k)
+            .Concat(Enumerable.Range((int)KeyCode.Keypad0, 10)).Concat(Enumerable.Range((int)KeyCode.F2, 11)).Select(k => (KeyCode)k)
             .Concat(new[] { KeyCode.Comma, KeyCode.Period, KeyCode.Slash, KeyCode.Semicolon, KeyCode.Quote, KeyCode.LeftBracket, KeyCode.RightBracket, KeyCode.Backslash, KeyCode.Minus, KeyCode.Equals, KeyCode.Insert, KeyCode.Home, KeyCode.End, KeyCode.PageUp, KeyCode.PageDown })
             .ToArray();
 
@@ -81,12 +81,6 @@ namespace DeSwitcher.Modes
                 instance.OpenFor(item);
         }
 
-        public static void Ask(string item)
-        {
-            if (instance != null && item != null && instance.waiting == null)
-                instance.Listen(item);
-        }
-
         public static void Clear(string item)
         {
             if (instance == null || item == null)
@@ -95,23 +89,52 @@ namespace DeSwitcher.Modes
             instance.Changed();
         }
 
+        public static void Show(string title, float width, List<KeyValuePair<string, Action>> lines, string note = null)
+        {
+            if (instance == null || instance.waiting != null)
+                return;
+            Close();
+            instance.popup = Popup.Create(instance.canvas, title, width, lines, note);
+        }
+
+        public static void Pick(string title, IList<Sprite> icons, IList<Sprite> pictures, int chosen, Action<int> pick)
+        {
+            if (instance == null || instance.waiting != null)
+                return;
+            Close();
+            instance.popup = IconPicker.Open(instance.canvas, title, icons, pictures, chosen, at =>
+            {
+                Close();
+                pick(at);
+            });
+        }
+
+        public static void Repaint()
+        {
+            if (instance == null)
+                return;
+            foreach (var tile in instance.catalog.ItemContainer.GetComponentsInChildren<KeyTile>(true))
+                tile.Refresh();
+        }
+
         private void OpenFor(string item)
         {
             if (waiting != null)
                 return;
-            Close();
             string key = KeyOf(item);
-            var lines = new List<KeyValuePair<string, Action>>
-            {
-                new KeyValuePair<string, Action>(key == null ? Kit.T("Назначить клавишу", "Set a key") : Kit.T("Сменить клавишу", "Change the key") + " (" + key + ")", () => Listen(item))
-            };
+            var asset = catalog.GetSpawnable(item);
+            var lines = Shelves.ItemLines(item);
+            lines.Add(new KeyValuePair<string, Action>(key == null ? Kit.T("Назначить клавишу", "Set a key") : Kit.T("Сменить клавишу", "Change the key") + " (" + key + ")", () => Listen(item)));
             if (key != null)
                 lines.Add(new KeyValuePair<string, Action>(Kit.T("Убрать клавишу", "Remove the key"), () =>
                 {
                     Close();
                     Clear(item);
                 }));
-            popup = Popup.Create(canvas, Kit.Safe(item), 440f, lines);
+            var mod = ItemSource.ModLines(asset);
+            if (mod.Count > 0)
+                lines.Add(new KeyValuePair<string, Action>(Kit.T("Мод...", "Mod..."), () => Show(Kit.Safe(Shelves.ModOf(asset).Name), 480f, mod)));
+            Show(Kit.Safe(item), 460f, lines, ItemSource.About(asset));
         }
 
         private void Listen(string item)
@@ -121,11 +144,13 @@ namespace DeSwitcher.Modes
             popup = Popup.Create(canvas, Kit.T("Нажмите клавишу, Esc - отмена", "Press a key, Esc to cancel"), 760f, new KeyValuePair<string, Action>[0]);
         }
 
-        private void Close()
+        public static void Close()
         {
-            if (popup != null)
-                Destroy(popup.gameObject);
-            popup = null;
+            if (instance == null)
+                return;
+            if (instance.popup != null)
+                Destroy(instance.popup.gameObject);
+            instance.popup = null;
         }
 
         private void Stop()
@@ -144,9 +169,7 @@ namespace DeSwitcher.Modes
         {
             Layout.Save();
             Read();
-            foreach (var tile in catalog.ItemContainer.GetComponentsInChildren<KeyTile>(true))
-                tile.Refresh();
-            Details.Refresh();
+            Repaint();
         }
 
         private static readonly IReadOnlyDictionary<string, InputAction> own = (IReadOnlyDictionary<string, InputAction>)HarmonyLib.AccessTools.Field(typeof(InputSystem), "Defaults")?.GetValue(null);
@@ -238,7 +261,7 @@ namespace DeSwitcher.Modes
     internal sealed class KeyTile : MonoBehaviour, IPointerDownHandler
     {
         private string item;
-        private RectTransform label;
+        private RectTransform label, star;
 
         public void Attach(string name)
         {
@@ -251,6 +274,14 @@ namespace DeSwitcher.Modes
             if (label != null)
                 Destroy(label.gameObject);
             label = null;
+            bool favorite = Shelves.IsFavorite(item);
+            if (!favorite && star != null)
+                Destroy(star.gameObject);
+            if (favorite && star == null)
+            {
+                star = Kit.Box(transform, "star", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(5f, -29f), new Vector2(29f, -5f));
+                Kit.Paint(star, new Color(1f, 1f, 1f, 0.75f), false).sprite = Glyphs.Star;
+            }
             string key = ItemKeys.KeyOf(item);
             if (key == null)
                 return;

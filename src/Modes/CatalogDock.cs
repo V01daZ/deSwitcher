@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using DeSwitcher.Runtime;
 using TMPro;
@@ -86,6 +87,7 @@ namespace DeSwitcher.Modes
                     home[rt] = Shape.Of(rt);
             details = Details.Create(panel, catalog, toggle);
             details.transform.SetSiblingIndex(settings.GetSiblingIndex() + 1);
+            about = !File.Exists(AboutFile);
             applied = true;
             Apply();
             if (Saved.HintShown)
@@ -127,38 +129,81 @@ namespace DeSwitcher.Modes
         private Details details;
         private Vector2 arranged;
 
+        private bool about;
+
+        private static string AboutFile => Path.Combine(Bootstrap.HomeDir, "about-off.txt");
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused || !applied || about != File.Exists(AboutFile))
+                return;
+            about = !about;
+            Apply();
+        }
+
+        private void ShowAbout(bool on)
+        {
+            try
+            {
+                if (on)
+                    File.Delete(AboutFile);
+                else
+                    File.WriteAllText(AboutFile, "");
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Log.Warn("Description setting not saved: " + e.Message);
+            }
+            about = on;
+            Apply();
+        }
+
+        private Vector2 corner;
+
+        public static Vector2 ItemsCorner(float itemY) => instance != null && instance.applied ? instance.corner : new Vector2(0f, itemY);
+
         private void Describe()
         {
+            Place();
+            corner = items.offsetMax;
+            items.offsetMax -= new Vector2(0f, Shelves.Lowered);
+        }
+
+        private void Place()
+        {
             var size = arranged = panel.rect.size;
+            details.Root.gameObject.SetActive(about);
             if (Flat)
             {
                 bool top = Saved.Catalog == Dock.Top;
                 float high = top ? 0f : Bar, low = top ? Bar : 0f, height = size.y - Strip - Bar;
                 bool stacked = height >= Buttons + 260f;
-                float width = stacked ? Side : About, aside = stacked ? Side : Side + About;
+                float width = stacked ? Side : About, aside = stacked || !about ? Side : Side + About;
                 if (stacked)
                     height -= Buttons;
                 Kit.Place(items, Vector2.zero, Vector2.one, new Vector2(0f, low), new Vector2(-aside, -Strip - high));
                 Kit.Place(settings, new Vector2(1f, 0f), stacked ? new Vector2(1f, 0f) : Vector2.one, new Vector2(-Side, low), stacked ? new Vector2(0f, low + Buttons) : new Vector2(0f, -Strip - high));
                 Kit.TopLeft(details.Root, size.x - aside, Strip + high, width, height);
-                details.Arrange(width, height);
+                details.Arrange(width, height, stacked ? 0f : 5f);
                 return;
             }
             foreach (var rt in new[] { container, items, settings })
                 home[rt].Give(rt);
+            if (!about)
+                return;
             if (size.x >= Wide)
             {
                 foreach (var rt in new[] { container, items, settings })
                     rt.offsetMax -= new Vector2(Column, 0f);
                 Kit.TopLeft(details.Root, size.x - Column, 0f, Column, size.y);
-                details.Arrange(Column, size.y);
+                details.Arrange(Column, size.y, 5f);
                 return;
             }
-            float room = size.x < 700f ? 340f : 260f;
+            const float room = 230f;
             items.offsetMin += new Vector2(0f, room);
-            settings.anchoredPosition += new Vector2(0f, room);
-            Kit.TopLeft(details.Root, 0f, size.y - room, size.x, room);
-            details.Arrange(size.x, room);
+            float buttons = panel.rect.yMax - settings.localPosition.y - settings.rect.yMax;
+            Kit.TopLeft(details.Root, 0f, buttons - room, size.x, room);
+            details.Arrange(size.x, room, 0f);
         }
 
         private float FlatHeight(int rows) => Strip + rows * Cell + 25f + Bar;
@@ -188,6 +233,7 @@ namespace DeSwitcher.Modes
                 if (go != null)
                     go.SetActive(true);
             hidden.Clear();
+            stripCount = strip.childCount;
             foreach (var pair in home)
             {
                 if (pair.Key == null)
@@ -206,6 +252,19 @@ namespace DeSwitcher.Modes
             if (free != null)
                 free.ignoreLayout = false;
             SetSpread(true);
+        }
+
+        public static void Around(Action rebuild)
+        {
+            if (instance == null || !instance.applied)
+            {
+                rebuild();
+                return;
+            }
+            instance.CloseDropdowns();
+            instance.Restore();
+            rebuild();
+            instance.Apply();
         }
 
         private void SetSpread(bool spread)
@@ -334,7 +393,7 @@ namespace DeSwitcher.Modes
         private void OpenCategories()
         {
             var dropdown = strip.GetComponentInChildren<CatalogDropdownBehaviour>(true);
-            if (dropdown == null)
+            if (dropdown == null || !dropdown.gameObject.activeSelf)
                 return;
             var extra = dropdown.CategoryContainers.Where(c => c != null).SelectMany(c => c.transform.Cast<Transform>()).ToList();
             if (strip.childCount - 1 + extra.Count > MostCategories)
@@ -420,10 +479,9 @@ namespace DeSwitcher.Modes
             Shift(notifications, new Vector2(-right, bottom));
             if (toolbar == null || !home.TryGetValue(toolbar, out _))
                 return;
-            float room = Screen.y - top - bottom - (statusBar != null ? 66.6f : 0f), need = toolbar.sizeDelta.y * 1.2f + 130f;
-            toolScale = Mathf.Clamp(room / need, 0.5f, 1f);
-            if (top > 0f && toolScale < 1f)
-                toolbar.anchoredPosition += new Vector2(0f, -33f);
+            float status = statusBar != null ? statusBar.rect.height * statusBar.localScale.y : 0f, space = Screen.y - top - bottom, need = toolbar.sizeDelta.y * 1.2f + 130f;
+            toolScale = Mathf.Clamp((space - status) / need, 0.5f, 1f);
+            toolbar.anchoredPosition -= new Vector2(0f, Mathf.Max(0f, status - (space - need * toolScale) / 2f));
         }
 
         private float toolScale = 1f;
@@ -469,7 +527,7 @@ namespace DeSwitcher.Modes
             stripCount = strip.childCount;
             if (Popup.Leaves(menu, canvas))
                 CloseMenu();
-            if (Input.GetMouseButtonDown(1) && toggle.ToggledOn && !DialogBox.IsAnyDialogboxOpen && !Global.ActiveUiBlock && !Global.main.GetPausedMenu() && Popup.Over(strip, canvas))
+            if (Input.GetMouseButtonDown(1) && toggle.ToggledOn && !DialogBox.IsAnyDialogboxOpen && !Global.ActiveUiBlock && !Global.main.GetPausedMenu() && (Popup.Over(strip, canvas) || Shelves.OverRows(canvas)))
                 OpenMenu();
         }
 
@@ -480,7 +538,7 @@ namespace DeSwitcher.Modes
                 return false;
             if (Popup.Open)
                 return true;
-            if (instance != null && instance.toggle.ToggledOn && Popup.Over(instance.strip, instance.canvas))
+            if (instance != null && instance.toggle.ToggledOn && (Popup.Over(instance.strip, instance.canvas) || Shelves.OverRows(instance.canvas)))
                 return true;
             hits.Clear();
             system.RaycastAll(new PointerEventData(system) { position = Input.mousePosition }, hits);
@@ -498,7 +556,37 @@ namespace DeSwitcher.Modes
 
         private void OpenMenu()
         {
+            var category = Shelves.UnderMouse(canvas);
+            var lines = Shelves.CategoryLines(category, CloseMenu, Show);
+            if (category != null)
+            {
+                lines.Add(new KeyValuePair<string, Action>(Kit.T("Каталог...", "Catalog..."), () => Show(Kit.T("Каталог", "Catalog"), Common())));
+                Show(Kit.Safe(Shelves.TitleOf(category)), lines);
+            }
+            else
+                Show(Kit.T("Каталог", "Catalog"), Common());
+        }
+
+        private List<KeyValuePair<string, Action>> Common()
+        {
+            var lines = Shelves.CategoryLines(null, CloseMenu, Show);
+            lines.Add(new KeyValuePair<string, Action>(Kit.T("Где держать каталог", "Where to keep the catalog"), OpenPlaces));
+            lines.Add(new KeyValuePair<string, Action>(about ? Kit.T("Скрыть описание предметов", "Hide item descriptions") : Kit.T("Показать описание предметов", "Show item descriptions"), () =>
+            {
+                CloseMenu();
+                ShowAbout(!about);
+            }));
+            return lines;
+        }
+
+        private void Show(string title, List<KeyValuePair<string, Action>> lines)
+        {
             CloseMenu();
+            menu = Popup.Create(canvas, title, 440f, lines);
+        }
+
+        private void OpenPlaces()
+        {
             var lines = new List<KeyValuePair<string, Action>>();
             void Add(string text, Dock dock)
             {
@@ -514,7 +602,7 @@ namespace DeSwitcher.Modes
             Add(Kit.T("Снизу на весь экран", "Bottom, full width"), Dock.Bottom);
             Add(Kit.T("Справа", "Right"), Dock.Right);
             Add(Kit.T("Отдельным окном", "Separate window"), Dock.Window);
-            menu = Popup.Create(canvas, Kit.T("Где держать каталог", "Where to keep the catalog"), 400f, lines);
+            Show(Kit.T("Где держать каталог", "Where to keep the catalog"), lines);
         }
 
         private Dock Target(Vector2 point)
@@ -640,7 +728,8 @@ namespace DeSwitcher.Modes
         {
             born = Time.frameCount;
             count++;
-            Global.main.AddUiBlocker();
+            if (Global.main != null)
+                Global.main.AddUiBlocker();
         }
 
         private void OnDestroy()
@@ -650,11 +739,11 @@ namespace DeSwitcher.Modes
                 Global.main.RemoveUiBlocker();
         }
 
-        public static bool Leaves(RectTransform rt, RectTransform canvas)
+        public static bool Leaves(RectTransform rt, RectTransform canvas, bool menu = false)
         {
             if (rt == null || rt.GetComponent<Popup>().born == Time.frameCount)
                 return false;
-            return Input.GetKeyDown(KeyCode.Escape) || Global.main.GetPausedMenu() || ((Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) && !Over(rt, canvas));
+            return Input.GetKeyDown(KeyCode.Escape) || !menu && Global.main.GetPausedMenu() || ((Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) && !Over(rt, canvas));
         }
 
         public static bool Over(RectTransform rt, RectTransform canvas)
@@ -663,10 +752,8 @@ namespace DeSwitcher.Modes
             return RectTransformUtility.RectangleContainsScreenPoint(rt, Input.mousePosition, camera.renderMode == RenderMode.ScreenSpaceOverlay ? null : camera.worldCamera);
         }
 
-        public static RectTransform Create(RectTransform canvas, string title, float width, IList<KeyValuePair<string, Action>> lines)
+        public static RectTransform Frame(RectTransform canvas, string title, float width, float height)
         {
-            const float head = 62f, line = 58f, gap = 5f, pad = 10f;
-            float height = pad * 2f + head + lines.Count * (line + gap);
             var camera = canvas.GetComponent<Canvas>();
             RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, Input.mousePosition, camera.renderMode == RenderMode.ScreenSpaceOverlay ? null : camera.worldCamera, out var point);
             point -= new Vector2(canvas.rect.xMin, canvas.rect.yMax);
@@ -677,15 +764,43 @@ namespace DeSwitcher.Modes
             Kit.Paint(rt, Color.black);
             Kit.Border(rt, 2f, Kit.Line);
             rt.gameObject.AddComponent<Popup>();
-            var name = Kit.OneLine(Kit.Box(rt, "title", new Vector2(0f, 1f), Vector2.one, new Vector2(pad + 6f, -pad - head), new Vector2(-pad - 6f, -pad)), title, 24f, Color.white);
+            var name = Kit.OneLine(Kit.Box(rt, "title", new Vector2(0f, 1f), Vector2.one, new Vector2(16f, -72f), new Vector2(-16f, -10f)), title, 24f, Color.white);
             name.alignment = TextAlignmentOptions.Center;
+            name.richText = true;
+            return rt;
+        }
+
+        public static RectTransform Create(RectTransform canvas, string title, float width, IList<KeyValuePair<string, Action>> lines, string note = null)
+        {
+            const float head = 62f, line = 58f, gap = 5f, pad = 10f;
+            float noted = note == null ? 0f : note.Split('\n').Length * 27f + 14f, full = lines.Count * (line + gap), most = canvas.rect.height * 0.8f;
+            float height = Mathf.Min(most, pad * 2f + head + noted + full);
+            var rt = Frame(canvas, title, width, height);
+            float start = pad + head + noted;
+            if (note != null)
+            {
+                var about = Kit.Text(Kit.Box(rt, "note", new Vector2(0f, 1f), Vector2.one, new Vector2(pad + 6f, -start), new Vector2(-pad - 6f, -pad - head + 6f)), note, 21f, new Color(1f, 1f, 1f, 0.6f), TextAlignmentOptions.Top);
+                about.enableWordWrapping = false;
+                about.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            Transform parent = rt;
+            float side = pad;
+            if (pad + start + full > height + 1f)
+            {
+                var area = Kit.Box(rt, "lines", Vector2.zero, Vector2.one, new Vector2(pad, pad), new Vector2(-pad, -start));
+                Kit.Paint(area, Color.clear);
+                Kit.Scroll(area, out var content, 60f);
+                content.sizeDelta = new Vector2(content.sizeDelta.x, full - gap);
+                parent = content;
+                start = side = 0f;
+            }
             for (int i = 0; i < lines.Count; i++)
             {
                 var act = lines[i].Value;
-                var row = Kit.Box(rt, lines[i].Key, new Vector2(0f, 1f), Vector2.one, Vector2.zero, Vector2.zero);
-                float top = pad + head + i * (line + gap);
-                row.offsetMin = new Vector2(pad, -top - line);
-                row.offsetMax = new Vector2(-pad, -top);
+                var row = Kit.Box(parent, lines[i].Key, new Vector2(0f, 1f), Vector2.one, Vector2.zero, Vector2.zero);
+                float top = start + i * (line + gap);
+                row.offsetMin = new Vector2(side, -top - line);
+                row.offsetMax = new Vector2(-side, -top);
                 Kit.Push(row, lines[i].Key, 23f, act);
             }
             return rt;

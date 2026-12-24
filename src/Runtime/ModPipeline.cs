@@ -10,6 +10,7 @@ namespace DeSwitcher.Runtime
     {
         public bool Loaded;
         public bool Compiled;
+        public int CompileMs;
         public Assembly Assembly;
         public ModVerdict Verdict;
         public string Error;
@@ -17,7 +18,7 @@ namespace DeSwitcher.Runtime
 
     public static class ModPipeline
     {
-        public static PipelineResult Process(string modFolder, string[] sources, string assemblyName, string workshopId, string modName, string[] references, Dictionary<string, string> rewrites)
+        public static PipelineResult Process(string modFolder, string[] sources, string assemblyName, string workshopId, string modName, string[] references, Dictionary<string, string> rewrites, string version = null, bool quiet = false)
         {
             var result = new PipelineResult();
 
@@ -34,7 +35,9 @@ namespace DeSwitcher.Runtime
                     string error = ReadFailure(failure);
                     if (error == null)
                     {
+                        var watch = System.Diagnostics.Stopwatch.StartNew();
                         var outcome = CompilerHost.Compile(assemblyName, sources, references, output, rewrites);
+                        result.CompileMs = (int)watch.ElapsedMilliseconds;
                         if (outcome.Ok)
                         {
                             assembly = File.ReadAllBytes(output);
@@ -57,8 +60,7 @@ namespace DeSwitcher.Runtime
                 }
             }
 
-            Guard.Settle();
-            result.Verdict = ModJudge.Judge(modFolder, hash, sources, assembly, workshopId, modName, Guard.Lists, Guard.State);
+            result.Verdict = Protection.Judge(modFolder, hash, sources, assembly, workshopId, modName, version);
 
             if (result.Verdict.MayLoad
                 && ModIntegrity.Check(modFolder, modName, hash, Guard.Lists) == IntegrityStatus.Tampered)
@@ -73,7 +75,8 @@ namespace DeSwitcher.Runtime
             if (!result.Verdict.MayLoad)
             {
                 Log.Warn("Blocked " + modName + " (" + result.Verdict.Status + ")");
-                DangerQueue.Add(modFolder, modName, result.Verdict);
+                if (!Protection.KeptOff(result.Verdict.Hash) && !(quiet && result.Verdict.Status == ModStatus.Dangerous))
+                    DangerQueue.Add(modFolder, modName, result.Verdict);
                 return result;
             }
 

@@ -27,10 +27,10 @@ namespace DeSwitcher.Core
             return found;
         }
 
-        public static string ActiveRePpg(string gameDir)
+        public static string ActiveRePpg(string gameDir, string ownProxy)
         {
             string dir = Path.Combine(gameDir, "RE_PPG");
-            return Directory.Exists(dir) && File.Exists(Path.Combine(gameDir, "winhttp.dll")) && !File.Exists(Path.Combine(dir, RePpgOffFile)) ? dir : null;
+            return Directory.Exists(dir) && File.Exists(Path.Combine(gameDir, SecondDoor.Name)) && !SecondDoor.IsOurs(gameDir, ownProxy) && !File.Exists(Path.Combine(dir, RePpgOffFile)) ? dir : null;
         }
 
         public const string RePpgOffFile = "disable-runtime.flag";

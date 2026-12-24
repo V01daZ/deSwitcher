@@ -18,6 +18,7 @@ namespace Doorstop
                 return;
             }
             DeSwitcher.Boot.SteamUpdate.Run(DeSwitcher.Boot.Entry.GameDir, DeSwitcher.Boot.Entry.HomeDir, DeSwitcher.Boot.Entry.Log);
+            DeSwitcher.Boot.Preload.OpenSecondDoor();
             DeSwitcher.Boot.OwnLibraries.Load(DeSwitcher.Boot.Entry.HomeDir, DeSwitcher.Boot.OwnLibraries.BeforeGame, DeSwitcher.Boot.Entry.Log);
             DeSwitcher.Boot.Preload.Run();
         }
@@ -29,6 +30,22 @@ namespace DeSwitcher.Boot
     internal static class Preload
     {
         private static readonly string[] ForeignPatchers = { "FastComp", "DeswitchCredit", "PpgModRuntimeBridge" };
+
+        public static void OpenSecondDoor()
+        {
+            try
+            {
+                string source = Path.Combine(Entry.HomeDir, "Doorstop", "version.dll"), target = Path.Combine(Entry.GameDir, "winhttp.dll");
+                if (!File.Exists(source) || File.Exists(target))
+                    return;
+                File.Copy(source, target);
+                Entry.Log("winhttp.dll added next to version.dll");
+            }
+            catch (Exception e)
+            {
+                Entry.Log("winhttp.dll not added: " + e.Message);
+            }
+        }
 
         public static void Run()
         {

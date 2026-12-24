@@ -44,6 +44,9 @@ namespace DeSwitcher.Core
             return text.ToString();
         }
 
+        public static bool ChangedWithin(string folder, DateTime from, DateTime to) =>
+            Files(folder).Select(f => f.Value.LastWriteTimeUtc).DefaultIfEmpty(DateTime.MinValue).Max() is DateTime last && last >= from && last <= to;
+
         public static string Stamp(string folder)
         {
             if (folder == null || !Directory.Exists(folder))
@@ -53,9 +56,11 @@ namespace DeSwitcher.Core
             foreach (var file in Files(folder))
             {
                 ulong hash = 14695981039346656037;
-                foreach (char c in file.Key + "|" + file.Value.Length + "|" + file.Value.LastWriteTimeUtc.Ticks)
+                foreach (char c in file.Key)
                     hash = (hash ^ c) * 1099511628211;
-                sum += hash;
+                hash = (hash ^ (ulong)file.Value.Length) * 1099511628211;
+                hash = (hash ^ (ulong)file.Value.LastWriteTimeUtc.Ticks) * 1099511628211;
+                sum += hash ^ (hash >> 32);
                 count++;
             }
             return count + ":" + sum.ToString("x");

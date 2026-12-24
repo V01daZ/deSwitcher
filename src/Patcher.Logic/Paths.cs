@@ -17,6 +17,8 @@ namespace DeSwitcher.Patcher.Logic
 
         public static string Proxy(string game) => Path.Combine(game, "version.dll");
 
+        public static string SecondProxy(string game) => Path.Combine(game, DeSwitcher.Core.SecondDoor.Name);
+
         public static string DoorstopConfig(string game) => Path.Combine(game, "doorstop_config.ini");
 
         public static string DoorstopSource(string game) => Path.Combine(Home(game), "Doorstop");

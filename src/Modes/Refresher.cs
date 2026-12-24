@@ -23,6 +23,7 @@ namespace DeSwitcher.Modes
     internal static class Refresher
     {
         private const int IdleMs = 4000;
+        private const int QuietMs = 15000;
         private const int SettleMs = 1500;
 
         private sealed class Change
@@ -45,6 +46,64 @@ namespace DeSwitcher.Modes
         private static volatile bool forget;
         private static volatile bool retry;
         private static volatile bool once;
+        private static volatile bool starting;
+        private static readonly List<KeyValuePair<string, KeyValuePair<DateTime, DateTime>>> runs = new List<KeyValuePair<string, KeyValuePair<DateTime, DateTime>>>();
+        private static readonly HashSet<string> left = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static Dictionary<string, long> steam = new Dictionary<string, long>();
+
+        public static void During(string folder, Action start)
+        {
+            var began = DateTime.UtcNow;
+            starting = true;
+            try
+            {
+                start();
+            }
+            finally
+            {
+                lock (runs)
+                    runs.Add(new KeyValuePair<string, KeyValuePair<DateTime, DateTime>>(folder, new KeyValuePair<DateTime, DateTime>(began, DateTime.UtcNow)));
+                starting = false;
+            }
+        }
+
+        private static bool WroteItself(string folder)
+        {
+            List<KeyValuePair<DateTime, DateTime>> own;
+            lock (runs)
+                own = runs.Where(r => string.Equals(r.Key, folder, StringComparison.OrdinalIgnoreCase)).Select(r => r.Value).ToList();
+            return own.Any(r => ModSnapshot.ChangedWithin(folder, r.Key.AddSeconds(-1), r.Value.AddSeconds(2)));
+        }
+
+        private static Dictionary<string, long> SteamTimes() => WorkshopFolders.Times(Path.GetFullPath(".")) ?? steam;
+
+        private static void LeaveOwn(Dictionary<string, string> now, Dictionary<string, long> times)
+        {
+            foreach (string folder in left.ToList())
+            {
+                string item = Loaded(folder)?.Info.WorkshopItem;
+                if (item != null && steam.TryGetValue(item, out long was) && times.TryGetValue(item, out long time) && was != time && known.ContainsKey(folder))
+                {
+                    known[folder] = "";
+                    left.Remove(folder);
+                }
+            }
+            foreach (string folder in now.Keys.Where(f => known.TryGetValue(f, out string old) && old != now[f]).ToList())
+            {
+                var mod = Loaded(folder);
+                if (mod?.Assembly == null)
+                    continue;
+                string item = mod.Info.WorkshopItem;
+                bool own = item != null
+                    ? steam.TryGetValue(item, out long before) && times.TryGetValue(item, out long after) && before == after
+                    : WroteItself(folder);
+                if (!own)
+                    continue;
+                Log.Info(mod.Info.Name + " changed its own files, they are used from the next start");
+                known[folder] = now[folder];
+                left.Add(folder);
+            }
+        }
 
         public static void CheckNow()
         {
@@ -61,11 +120,19 @@ namespace DeSwitcher.Modes
             workshopDir = workshop;
             atStart = loaded;
             AutoRefresh.Supported = true;
+            Guard.Decided += CheckNow;
+            DangerWindow.Changed += CheckNow;
+            UnityEngine.Application.focusChanged += here =>
+            {
+                if (here)
+                    wake.Set();
+            };
             new Thread(Loop) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
         }
 
         public static Dictionary<string, string> Remember(List<ModJob> jobs)
         {
+            steam = SteamTimes();
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var job in jobs)
                 result[job.Folder.FullName] = ModSnapshot.Code(job.Folder.FullName);
@@ -80,17 +147,22 @@ namespace DeSwitcher.Modes
 
         private static int checkedLists;
 
+        private static bool Stopped(LoadedMod mod) => (mod.Mod.Errors ?? new string[0]).Any(e => e != null && e.StartsWith("Blocked by", StringComparison.Ordinal));
+
         private static void StopBlocked()
         {
-            foreach (var mod in loader.Loaded.Where(m => m.Assembly != null && m.Info.Active).ToList())
+            foreach (var mod in loader.Loaded.Where(m => m.Assembly != null && !Stopped(m)).ToList())
             {
                 if (!Verdict.IsBlocked(mod.Hash, mod.Info.WorkshopItem ?? mod.Info.Identifier, mod.Info.Name, Guard.Lists.Blocklist, out string reason)
                     && !Verdict.IsBlocked(mod.Plain, null, null, Guard.Lists.Blocklist, out reason))
                     continue;
+                bool ran = mod.Info.Active || mod.Initialised;
                 Log.Warn("Stopped " + mod.Info.Name + ": it is on the fresh blocklist");
                 loader.Stop(mod);
+                ModReport.Add(mod.Info.Folder, mod.Info.Name, ModStatus.Blocked, false, false, verdict: new ModVerdict { Status = ModStatus.Blocked, Hash = mod.Hash, Reason = reason, Findings = new Finding[0] });
                 CleanUp(mod.Assembly);
-                DangerQueue.Add(mod.Info.Folder, mod.Info.Name, new ModVerdict { Status = ModStatus.Blocked, Hash = mod.Hash, Reason = reason, Findings = new Finding[0] });
+                if (ran)
+                    DangerQueue.Add(mod.Info.Folder, mod.Info.Name, new ModVerdict { Status = ModStatus.Blocked, Hash = mod.Hash, Reason = reason, Findings = new Finding[0] });
             }
         }
 
@@ -134,7 +206,7 @@ namespace DeSwitcher.Modes
                     bool waiting;
                     lock (gate)
                         waiting = ready != null;
-                    if ((!watching && !once) || waiting)
+                    if ((!watching && !once) || waiting || starting)
                     {
                         wake.WaitOne(IdleMs);
                         continue;
@@ -148,10 +220,10 @@ namespace DeSwitcher.Modes
                             known.Remove(folder);
                     }
                     string shop = ModSnapshot.Stamp(workshopDir);
-                    string stamp = ModSnapshot.Stamp(modsDir) + " " + shop + " " + SubscriptionStamp() + " " + Guard.State.TrustedHashes.Count;
+                    string stamp = ModSnapshot.Stamp(modsDir) + " " + shop + " " + SubscriptionStamp() + " " + Guard.Working.TrustedHashes.Count + " " + HeldMods.Stamp(Path.GetFullPath("."));
                     if (stamp == done)
                     {
-                        wake.WaitOne(IdleMs);
+                        wake.WaitOne(QuietMs);
                         continue;
                     }
                     if (known != null && stamp != seen)
@@ -161,14 +233,22 @@ namespace DeSwitcher.Modes
                         continue;
                     }
                     bool first = known == null;
-                    Check();
-                    if (first)
+                    bool wanted = once, finished = false;
+                    once = false;
+                    try
+                    {
+                        finished = Check() && !first;
+                    }
+                    finally
+                    {
+                        once |= wanted && !finished;
+                    }
+                    if (!finished)
                         continue;
                     if (workshop != null && workshop != shop)
                         RefreshContraptions();
                     workshop = shop;
                     done = stamp;
-                    once = false;
                 }
                 catch (ThreadAbortException)
                 {
@@ -193,7 +273,7 @@ namespace DeSwitcher.Modes
         private static LoadedMod Loaded(string folder) =>
             loader.Loaded.FirstOrDefault(m => string.Equals(m.Info.Folder, folder, StringComparison.OrdinalIgnoreCase));
 
-        private static void Check()
+        private static bool Check()
         {
             var jobs = new Dictionary<string, ModJob>(StringComparer.OrdinalIgnoreCase);
             foreach (var job in findJobs())
@@ -201,28 +281,37 @@ namespace DeSwitcher.Modes
             if (RegistryMode.WorkshopUnread)
                 throw new IOException("the Workshop folder cannot be read now");
             var now = jobs.Keys.ToDictionary(f => f, ModSnapshot.Of, StringComparer.OrdinalIgnoreCase);
+            if (starting)
+                return false;
             if (known == null)
             {
                 known = atStart.ToDictionary(p => p.Key, p => now.TryGetValue(p.Key, out string whole) && ModSnapshot.Code(p.Key) == p.Value ? whole : "", StringComparer.OrdinalIgnoreCase);
-                return;
+                return true;
             }
             foreach (var mod in loader.Loaded)
-                if (mod.Assembly == null && mod.Hash != null && Guard.State.TrustedHashes.Contains(mod.Hash))
+                if (mod.Assembly == null && mod.Hash != null && Guard.Working.TrustedHashes.Contains(mod.Hash))
                     known.Remove(mod.Info.Folder);
 
+            var times = SteamTimes();
+            LeaveOwn(now, times);
             var diff = ModSnapshot.Compare(known, now);
             if (diff.Empty)
-                return;
+            {
+                steam = times;
+                return true;
+            }
             var changes = diff.Removed.Select(f => new Change { Folder = f, Old = Loaded(f) }).Where(c => c.Old != null).ToList();
             var load = diff.Added.Concat(diff.Changed.Where(f => !SameContent(f))).ToArray();
             changes.AddRange(Prepare(load.Select(f => jobs[f]).ToArray()));
 
             known = now;
+            steam = times;
             CheckProblems();
             if (changes.Count == 0)
-                return;
+                return true;
             lock (gate)
                 ready = changes;
+            return true;
         }
 
         private static bool SameContent(string folder)
@@ -295,12 +384,15 @@ namespace DeSwitcher.Modes
                         Drop(change.Old);
                     ModReport.Remove(change.Folder);
                     ModUpdates.Forget(change.Folder);
+                    ModFacts.Forget(change.Folder);
                     if (change.New == null)
                     {
                         removed.Add(change.Old.Info.Name);
                         continue;
                     }
                     var mod = change.New.Mod;
+                    if (mod.Assembly != null)
+                        mod.Info.Active = CSharpModInfo.Read(change.Folder)?.Active ?? mod.Info.Active;
                     if (!loader.Commit(change.New))
                         continue;
                     (mod.Assembly == null ? failed : change.Old == null ? added : updated).Add(mod.Info.Name);
@@ -395,6 +487,8 @@ namespace DeSwitcher.Modes
 
         private static void DestroyObjects(Assembly assembly)
         {
+            foreach (var script in HeldPrefabs.All.SelectMany(p => p.GetComponents<MonoBehaviour>()).Where(s => s != null && s.GetType().Assembly == assembly).ToList())
+                UnityEngine.Object.DestroyImmediate(script, true);
             foreach (var script in Resources.FindObjectsOfTypeAll<GameObject>().Where(o => o.scene.IsValid() || (o.hideFlags & HideFlags.DontSave) != 0).SelectMany(o => o.GetComponents<MonoBehaviour>()).ToList())
             {
                 if (script == null || script.GetType().Assembly != assembly)

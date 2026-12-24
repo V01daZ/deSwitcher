@@ -11,6 +11,8 @@ namespace DeSwitcher.Runtime
         private static readonly HashSet<string> Unstable = new HashSet<string>();
         public static readonly List<string> SkippedNow = new List<string>();
 
+        public static bool Blamed { get; private set; }
+
         private static string Pending => Path.Combine(Bootstrap.HomeDir, "crash-guard.txt");
         private static string History => Path.Combine(Bootstrap.HomeDir, "crash-history.txt");
 
@@ -24,6 +26,7 @@ namespace DeSwitcher.Runtime
                     File.Delete(Pending);
                     if (mod.Length > 0)
                     {
+                        Blamed = true;
                         File.AppendAllText(History, mod + Environment.NewLine);
                         Log.Warn("Last game session ended inside mod code: " + mod);
                     }

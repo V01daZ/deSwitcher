@@ -16,13 +16,19 @@ namespace DeSwitcher.Core
             return steamapps == null ? null : Path.Combine(steamapps, "workshop", "content", AppId);
         }
 
+        public static string Manifest(string gameDir)
+        {
+            string content = ContentDir(gameDir);
+            return content == null ? null : Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(content)), "appworkshop_" + AppId + ".acf");
+        }
+
         public static List<KeyValuePair<string, DirectoryInfo>> Installed(string gameDir)
         {
             var result = new List<KeyValuePair<string, DirectoryInfo>>();
             string content = ContentDir(gameDir);
             if (content == null || !Directory.Exists(content))
                 return result;
-            string acf = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(content)), "appworkshop_" + AppId + ".acf");
+            string acf = Manifest(gameDir);
             HashSet<string> subscribed = null;
             try
             {
@@ -39,7 +45,7 @@ namespace DeSwitcher.Core
                     continue;
                 if (subscribed != null && !subscribed.Contains(dir.Name))
                     continue;
-                if (!File.Exists(Path.Combine(dir.FullName, "mod.json")))
+                if (!File.Exists(Path.Combine(dir.FullName, "mod.json")) || HeldMods.Holds(gameDir, dir.Name))
                     continue;
                 result.Add(new KeyValuePair<string, DirectoryInfo>(dir.Name, dir));
             }
@@ -73,6 +79,47 @@ namespace DeSwitcher.Core
                 }
             }
             return ids;
+        }
+
+        public static Dictionary<string, long> Times(string gameDir)
+        {
+            try
+            {
+                string acf = Manifest(gameDir);
+                return acf != null && File.Exists(acf) ? UpdateTimes(File.ReadAllText(acf)) : new Dictionary<string, long>();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        public static Dictionary<string, long> UpdateTimes(string acf)
+        {
+            var times = new Dictionary<string, long>(StringComparer.Ordinal);
+            var tokens = Tokens(acf).ToList();
+            int depth = 0, start = -1;
+            string item = null;
+            for (int i = 0; i < tokens.Count; i++)
+            {
+                if (tokens[i] == "{")
+                {
+                    depth++;
+                    if (start < 0 && i > 0 && tokens[i - 1] == "WorkshopItemsInstalled")
+                        start = depth;
+                    else if (start > 0 && depth == start + 1)
+                        item = tokens[i - 1];
+                }
+                else if (tokens[i] == "}")
+                {
+                    if (depth == start)
+                        return times;
+                    depth--;
+                }
+                else if (start > 0 && depth == start + 1 && tokens[i] == "timeupdated" && i + 1 < tokens.Count && long.TryParse(tokens[i + 1], out long time))
+                    times[item] = time;
+            }
+            return times;
         }
 
         private static IEnumerable<string> Tokens(string text)

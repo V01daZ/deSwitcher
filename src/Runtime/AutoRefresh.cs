@@ -10,6 +10,8 @@ namespace DeSwitcher.Runtime
         private static bool? on;
         private static string OffFile => Path.Combine(Bootstrap.HomeDir, "refresh-off.txt");
 
+        public static void Forget() => on = null;
+
         public static bool On
         {
             get

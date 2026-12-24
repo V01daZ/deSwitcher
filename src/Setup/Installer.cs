@@ -131,7 +131,7 @@ namespace DeSwitcher.Setup
         {
             string core = Path.Combine(Home(game), "deSwitcher.Core.dll");
             string config = Path.Combine(game, "doorstop_config.ini");
-            if (!File.Exists(core) || !File.Exists(Path.Combine(game, "version.dll")) || !File.Exists(config) || !IsOurs(config))
+            if (!File.Exists(core) || !(File.Exists(Path.Combine(game, Package.Proxy)) || File.Exists(Path.Combine(game, Package.SecondProxy))) || !File.Exists(config) || !IsOurs(config))
                 return null;
             try
             {
@@ -240,7 +240,7 @@ namespace DeSwitcher.Setup
             string bad = package.FirstBad(Home(game));
             if (bad != null)
                 return bad;
-            if (!package.Hashes.TryGetValue(Path.Combine("Doorstop", Package.Proxy), out string proxy) || !Package.Matches(Path.Combine(game, Package.Proxy), proxy))
+            if (!package.Hashes.TryGetValue(Path.Combine("Doorstop", Package.Proxy), out string proxy) || !Package.Matches(Path.Combine(game, Package.Proxy), proxy) && !Package.Matches(Path.Combine(game, Package.SecondProxy), proxy))
                 return Package.Proxy;
             string config = Path.Combine(game, Package.Config);
             return File.Exists(config) && IsOurs(config) ? null : Package.Config;

@@ -42,6 +42,10 @@ namespace DeSwitcher.Runtime
 
         public static int Count => found.Count;
 
+        private static volatile Dictionary<string, string> pages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        public static string PageOf(string folder) => folder != null && pages.TryGetValue(folder, out string slug) ? Site + "/mod/" + slug : null;
+
         public static ModUpdate For(string folder) => folder != null && found.TryGetValue(folder, out var update) ? update : null;
 
         public static void Forget(string folder)
@@ -70,7 +74,9 @@ namespace DeSwitcher.Runtime
                 if (feed[SelfSlug] is JObject self && IsNewer((string)self["v"], Bootstrap.Version))
                     NewSelfVersion = (string)self["v"];
 
-                var result = Match(feed, mods, ModPrint.Compute);
+                var known = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var result = Match(feed, mods, ModPrint.Compute, known);
+                pages = known;
                 found = result.ToDictionary(u => u.Folder, StringComparer.OrdinalIgnoreCase);
                 Log.Info("Mod updates: " + result.Count + (result.Count == 0 ? "" : " - " + string.Join(", ", result.Select(u => u.Name + " " + u.Version))));
             }
@@ -80,7 +86,7 @@ namespace DeSwitcher.Runtime
             }
         }
 
-        internal static List<ModUpdate> Match(JObject feed, IEnumerable<KeyValuePair<string, string>> mods, Func<string, string> print)
+        internal static List<ModUpdate> Match(JObject feed, IEnumerable<KeyValuePair<string, string>> mods, Func<string, string> print, IDictionary<string, string> onSite = null)
         {
             var known = new Dictionary<string, KeyValuePair<string, long>>(StringComparer.Ordinal);
             foreach (var mod in feed.Properties())
@@ -103,6 +109,8 @@ namespace DeSwitcher.Runtime
                 }
                 if (!known.TryGetValue(value, out var hit))
                     continue;
+                if (onSite != null)
+                    onSite[mod.Key] = hit.Key;
                 var entry = (JObject)feed[hit.Key];
                 if ((long?)entry["id"] is long latest && latest > hit.Value)
                     result.Add(new ModUpdate
@@ -233,7 +241,7 @@ namespace DeSwitcher.Runtime
         [DllImport("kernel32", CharSet = CharSet.Unicode)]
         private static extern IntPtr LoadLibraryW(string path);
 
-        private static void LoadZlib()
+        public static void LoadZlib()
         {
             var path = new StringBuilder(1024);
             var mono = GetModuleHandleW("mono-2.0-bdwgc.dll");

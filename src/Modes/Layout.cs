@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using DeSwitcher.Runtime;
-using Newtonsoft.Json;
 
 namespace DeSwitcher.Modes
 {
@@ -22,6 +21,7 @@ namespace DeSwitcher.Modes
         public float RightWidth = 636.9f;
         public float X = 40f, Y = 100f, Width = 1403.6f, Height = 1000f;
         public float Off = 600f, On = 600f;
+        public int IconAcross = 6, IconRows = 5;
         public bool HintShown;
         public Dictionary<string, string> Keys = new Dictionary<string, string>();
 
@@ -34,26 +34,21 @@ namespace DeSwitcher.Modes
             {
                 if (current != null)
                     return current;
-                try
-                {
-                    if (System.IO.File.Exists(File))
-                        current = JsonConvert.DeserializeObject<Layout>(System.IO.File.ReadAllText(File));
-                }
-                catch (Exception e)
-                {
-                    Log.Warn("Layout not read: " + e.Message);
-                }
-                current = current ?? new Layout();
+                current = DeSwitcher.Core.Store.Read<Layout>(File, out string problem);
+                if (problem != null)
+                    Log.Warn("Layout not read: " + problem);
                 current.Keys = current.Keys ?? new Dictionary<string, string>();
                 return current;
             }
         }
 
+        public static void Forget() => current = null;
+
         public static void Save()
         {
             try
             {
-                System.IO.File.WriteAllText(File, JsonConvert.SerializeObject(Current, Formatting.Indented));
+                DeSwitcher.Core.Store.Write(File, Current);
             }
             catch (Exception e)
             {

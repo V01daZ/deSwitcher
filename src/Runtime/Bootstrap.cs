@@ -20,11 +20,48 @@ namespace DeSwitcher.Runtime
         private static Trouble failure;
         public static readonly System.Collections.Generic.List<string> Broken = new System.Collections.Generic.List<string>();
 
+        public static void SwitchLanguage()
+        {
+            Health.SaveLanguage(HomeDir, !Ru);
+            Speak(!Ru);
+        }
+
+        public static event Action LanguageChanged;
+
+        public static void RereadLanguage() => Speak(Health.IsRussian(HomeDir));
+
+        private static void Speak(bool ru)
+        {
+            if (ru == Ru)
+                return;
+            Ru = ru;
+            LanguageChanged?.Invoke();
+        }
+
         public static void MarkBroken(string feature, Exception e)
         {
             Broken.Add(feature);
             Log.Error("Hook point broken, feature off: " + feature + " - " + (e.InnerException ?? e).Message);
         }
+        public static string GameVersion
+        {
+            get
+            {
+                try
+                {
+                    var info = GameTypes.Find("GameInfo");
+                    object version = AccessTools.Field(info, "Version")?.GetValue(null) ?? AccessTools.Property(info, "Version")?.GetValue(null, null);
+                    if (version != null)
+                        return version.ToString();
+                }
+                catch (Exception e)
+                {
+                    Log.Warn("Game version not read: " + e.Message);
+                }
+                return UnityEngine.Application.version == "" ? "unknown" : UnityEngine.Application.version;
+            }
+        }
+
         public static string GameDll => Path.Combine(Path.GetDirectoryName(HomeDir), "People Playground_Data", "Managed", "Assembly-CSharp.dll");
 
         public static void Start(Assembly game, string homeDir)
@@ -33,11 +70,13 @@ namespace DeSwitcher.Runtime
             Ru = Health.IsRussian(homeDir);
             Log.Init(homeDir);
             Log.Info("deSwitcher runtime starting");
+            UnityEngine.Debug.Log("deSwitcher is running, version " + Version);
             if (InGameCompiler.Wine != null)
                 Log.Info("Linux: Wine " + InGameCompiler.Wine);
 
             string guardError = null;
             CrashGuard.Init();
+            SafeMode.Watch();
 
             try
             {
@@ -89,6 +128,7 @@ namespace DeSwitcher.Runtime
                     return;
                 string entryType = Shape == Shape.Registry ? "DeSwitcher.Modes.Entry" : "DeSwitcher.Legacy.Entry";
                 var modes = Assembly.LoadFrom(Path.Combine(homeDir, dll));
+                OwnPatches.Own(modes);
                 modes.GetType(entryType, true)
                     .GetMethod("Apply")
                     .Invoke(null, new object[] { harmony, game });
@@ -122,18 +162,20 @@ namespace DeSwitcher.Runtime
         {
             try
             {
-                string rival = ForeignLoaders.ActiveRePpg(Path.GetDirectoryName(HomeDir));
+                string own = SecondDoor.Source(HomeDir);
+                string rival = ForeignLoaders.ActiveRePpg(Path.GetDirectoryName(HomeDir), own);
                 if (rival != null)
                 {
                     Log.Warn("RE_PPG is active too, mods would load twice");
                     DangerQueue.AddRival(rival);
                 }
-                foreach (string path in ForeignLoaders.Find(Path.GetDirectoryName(HomeDir), Path.Combine(HomeDir, "Doorstop", "version.dll")))
+                foreach (string path in ForeignLoaders.Find(Path.GetDirectoryName(HomeDir), own))
                 {
                     string hash = ForeignLoaders.Hash(path);
                     if (Guard.State.TrustedHashes.Contains(hash))
                         continue;
                     Log.Warn("Foreign code loader: " + path);
+                    Protection.Note(SecurityBook.LoaderFound, Path.GetFileName(path), null, hash);
                     DangerQueue.AddLoader(path, hash);
                 }
             }
@@ -147,7 +189,7 @@ namespace DeSwitcher.Runtime
         {
             string root = Path.Combine(HomeDir, "Cache");
             string key = game.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 12)
-                + "-" + typeof(Bootstrap).Assembly.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 8);
+                + "-" + typeof(Bootstrap).Assembly.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 8) + ShimMark();
             CacheDir = Path.Combine(root, key);
             try
             {
@@ -161,6 +203,19 @@ namespace DeSwitcher.Runtime
             catch (Exception e)
             {
                 Log.Warn("Cache prune failed: " + e.Message);
+            }
+        }
+
+        private static string ShimMark()
+        {
+            try
+            {
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                    return "-" + BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(Path.Combine(HomeDir, "deSwitcher.Shim.dll"))), 0, 4).Replace("-", "").ToLowerInvariant();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return "";
             }
         }
 

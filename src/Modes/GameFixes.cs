@@ -48,6 +48,38 @@ namespace DeSwitcher.Modes
             Patch(harmony, "UnityEngine.Transform", "Find", null, nameof(AfterFind));
             Patch(harmony, "SteamworksInitialiser", "OnDestroy", nameof(BeforeSteamClosed), null);
             Patch(harmony, "ContraptionSerialiser", "GetAllContraptions", null, nameof(AfterContraptions));
+            foreach (string late in new[] { "LoadSprite", "LoadTexture", "LoadSound" })
+                Patch(harmony, "ModAPI", late, nameof(BeforeLateLoad), null, nameof(AfterLateLoad));
+            Patch(harmony, "ModAPI", "get_Metadata", nameof(BeforeMetadata), null);
+        }
+
+        private static void BeforeLateLoad(out bool __state)
+        {
+            __state = false;
+            if (ModInvoker.InsideMod)
+                return;
+            var meta = CallingMod();
+            if (meta == null)
+                return;
+            ModInvoker.Enter(meta);
+            __state = true;
+        }
+
+        private static void AfterLateLoad(bool __state)
+        {
+            if (__state)
+                ModInvoker.Leave();
+        }
+
+        private static bool BeforeMetadata(ref ModMetaData __result)
+        {
+            if (ModInvoker.InsideMod)
+                return true;
+            var meta = CallingMod();
+            if (meta == null)
+                return true;
+            __result = meta;
+            return false;
         }
 
         private static bool BeforeSteamClosed(SteamworksInitialiser __instance)
@@ -80,7 +112,7 @@ namespace DeSwitcher.Modes
             }
         }
 
-        private static void Patch(Harmony harmony, string type, string method, string prefix, string postfix)
+        private static void Patch(Harmony harmony, string type, string method, string prefix, string postfix, string finalizer = null)
         {
             try
             {
@@ -93,7 +125,8 @@ namespace DeSwitcher.Modes
                 }
                 harmony.Patch(target,
                     prefix: prefix == null ? null : new HarmonyMethod(typeof(GameFixes), prefix),
-                    postfix: postfix == null ? null : new HarmonyMethod(typeof(GameFixes), postfix));
+                    postfix: postfix == null ? null : new HarmonyMethod(typeof(GameFixes), postfix),
+                    finalizer: finalizer == null ? null : new HarmonyMethod(typeof(GameFixes), finalizer));
             }
             catch (Exception e)
             {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 
 namespace DeSwitcher.Patcher.Logic
@@ -20,12 +21,18 @@ namespace DeSwitcher.Patcher.Logic
         {
             try
             {
-                return File.Exists(file) && File.ReadAllText(file).Trim() == "ru" ? Lang.Ru : Lang.En;
+                return Pick(File.Exists(file) ? File.ReadAllText(file) : null, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
             }
             catch
             {
-                return Lang.En;
+                return Pick(null, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
             }
+        }
+
+        public static Lang Pick(string saved, string system)
+        {
+            string code = saved?.Trim();
+            return (code == "ru" || code == "en" ? code : system) == "ru" ? Lang.Ru : Lang.En;
         }
 
         public static void Save(string gameHome)
@@ -70,12 +77,20 @@ namespace DeSwitcher.Patcher.Logic
             ["state.suspicious"] = ("ПОДОЗРИТЕЛЬНЫЙ", "SUSPICIOUS"),
             ["state.error"] = ("ОШИБКА В КОДЕ", "CODE ERROR"),
             ["state.dangerous"] = ("ОПАСНЫЙ", "DANGEROUS"),
+            ["state.checking"] = ("ПРОВЕРКА", "CHECKING"),
+            ["state.held"] = ("НЕ РАЗРЕШЁН", "NOT ALLOWED"),
+            ["held"] = ("Не разрешены: ", "Not allowed: "),
+            ["decide"] = ("Решить...", "Decide..."),
             ["state.quarantine"] = ("В КАРАНТИНЕ", "IN QUARANTINE"),
             ["set.live"] = ("Моды без перезапуска игры", "Mods without restarting the game"),
             ["set.live.note"] = ("Подпишитесь на мод или положите его в папку Mods, потом выйдите в меню и обратно. Новое уже будет в игре", "Subscribe to a mod or drop it into the Mods folder, then go to the menu and back. It will already be in the game"),
             ["set.menu"] = ("Меню модов в игре", "Mods menu in the game"),
             ["set.menu.note"] = ("Страница модов от deSwitcher или обычная, как в самой игре. Меняется сразу", "The deSwitcher mods page or the standard one from the game. Changes at once"),
             ["set.menu.standard"] = ("обычное", "standard"),
+            ["set.about"] = ("Описание предметов в каталоге", "Item descriptions in the catalog"),
+            ["set.about.note"] = ("Панель с картинкой и описанием под предметами. Если выключить, подсказки снова будут появляться у курсора", "A panel with the picture and description below the items. When it is off, tips appear next to the cursor again"),
+            ["set.safe"] = ("Запуск без модов", "Start without mods"),
+            ["set.safe.note"] = ("Один следующий запуск игры будет без модов. Сами моды и настройки останутся. То же самое, если держать Shift при запуске", "The next start of the game, once, is without mods. The mods and settings stay. Holding Shift while the game starts does the same"),
             ["set.sounds"] = ("Звуки", "Sounds"),
             ["set.sounds.note"] = ("Те же звуки кнопок, что в People Playground. Появятся после первого запуска игры", "The same button sounds as in People Playground. They appear after the game has started once"),
             ["set.lang"] = ("Язык", "Language"),
@@ -97,6 +112,7 @@ namespace DeSwitcher.Patcher.Logic
             ["game.verify"] = ("Файлы игры изменены другим патчем или повреждены. В Steam: правый клик по People Playground, Свойства, Установленные файлы, Проверить целостность. Потом запустите deSwitcher ещё раз", "The game files are damaged or changed by another patch. In Steam, right-click People Playground, Properties, Installed Files, Verify integrity. Then start deSwitcher again"),
             ["game.busy"] = ("Не получается прочитать файлы игры. Если Steam сейчас обновляет игру, дождитесь конца и попробуйте снова", "The game files cannot be read. If Steam is updating the game, wait for it to finish and try again"),
             ["file.gone"] = ("Файл version.dll пропал сразу после установки. Скорее всего, его убрал антивирус. Добавьте папку игры в исключения антивируса и нажмите включить ещё раз", "The file version.dll disappeared right after the install. An antivirus has most likely removed it. Add the game folder to its exceptions and press enable again"),
+            ["not.started"] = ("В прошлый раз игра запустилась без deSwitcher. Чаще всего так делает антивирус: добавьте папку игры в его исключения и запустите игру снова", "Last time the game started without deSwitcher. An antivirus is the usual reason: add the game folder to its exceptions and start the game again"),
             ["no.access"] = ("Windows не даёт менять файлы в папке игры. Закройте deSwitcher и запустите его от имени администратора", "Windows does not allow changing files in the game folder. Close deSwitcher and run it as administrator"),
             ["no.permission"] = ("Без разрешения Windows изменить папку игры нельзя. Нажмите ещё раз и согласитесь", "The game folder cannot be changed without permission from Windows. Try again and allow it"),
             ["op.failed"] = ("Не получилось. Закройте игру, подождите минуту и попробуйте снова. Если не поможет, проверьте файлы игры в Steam", "That did not work. Close the game, wait a minute and try again. If it still fails, verify the game files in Steam"),
@@ -124,7 +140,6 @@ namespace DeSwitcher.Patcher.Logic
             ["info.game"] = ("для", "for"),
             ["info.team"] = ("Команда", "Contributors"),
             ["info.helper"] = ("помощник", "helper"),
-            ["info.concept"] = ("концепт меню модов", "mods menu concept"),
             ["info.report"] = ("Сообщить о проблеме", "Report a problem"),
             ["tag.clean"] = ("чисто", "clean"),
             ["tag.trusted"] = ("доверенный", "trusted"),
@@ -138,16 +153,18 @@ namespace DeSwitcher.Patcher.Logic
             ["open.folder"] = ("Открыть папку игры", "Open game folder"),
             ["quarantine.restore"] = ("Вернуть", "Restore"),
             ["quarantine.delete"] = ("Удалить навсегда", "Delete forever"),
+            ["quarantine.steam"] = ("Отписаться в Steam", "Unsubscribe in Steam"),
             ["quarantine.empty"] = ("В карантине пусто", "Quarantine is empty"),
-            ["danger.title"] = ("опасный мод", "dangerous mod"),
-            ["danger.body"] = ("Этот мод пытается делать то, что модам для People Playground не нужно. Мы его не загрузили. Так часто выглядят вирусы, которые крадут аккаунты и пароли.", "This mod tries to do things a People Playground mod never needs. We did not load it. Viruses that steal accounts and passwords often look like this."),
+            ["danger.one"] = ("Мод ждёт вашего решения", "A mod needs your decision"),
+            ["danger.many"] = ("Моды ждут вашего решения: ", "Mods need your decision: "),
+            ["danger.body"] = ("deSwitcher пока не загрузил этот мод: в его коде есть то, что большинству модов не нужно. Это ещё не значит, что он вредный.", "deSwitcher did not load this mod yet: its code has something most mods do not need. This does not mean it is harmful."),
+            ["danger.pick"] = ("deSwitcher пока не загрузил эти моды. Нажмите на те, которым доверяете.", "deSwitcher did not load these mods yet. Click the ones you trust."),
+            ["danger.known"] = ("известная угроза, включить нельзя", "known threat, cannot be turned on"),
+            ["danger.warn"] = ("Разрешённый мод получит доступ к тому же, что и вы: файлам, паролям, аккаунтам. Если он изменится, deSwitcher спросит снова.", "An allowed mod can reach everything you can: files, passwords, accounts. If it changes, deSwitcher asks again."),
+            ["danger.later"] = ("Решить позже", "Decide later"),
+            ["danger.trust"] = ("Доверяю", "Trust"),
             ["danger.downloads"] = ("Похоже, этот мод сам качает файлы из интернета. При первом запуске игра может зависнуть на несколько минут, не закрывайте её.", "This mod seems to download files from the internet by itself. On the first start the game may freeze for a few minutes, do not close it."),
             ["danger.quarantine"] = ("В карантин", "Quarantine"),
-            ["danger.removeself"] = ("Уберу сам", "I'll remove it"),
-            ["danger.trust"] = ("Доверяю…", "Trust anyway…"),
-            ["trust.title"] = ("точно доверяете?", "really trust it?"),
-            ["trust.body"] = ("Если вы ошибётесь, вирус из этого мода получит доступ ко всему, к чему есть доступ у вас: файлам, паролям, аккаунтам. Делайте это, только если сами написали этот мод или полностью доверяете автору.", "If you are wrong, a virus in this mod gets access to everything you can access: files, passwords, accounts. Do this only if you wrote the mod yourself or fully trust its author."),
-            ["trust.confirm"] = ("Всё равно доверяю", "Trust it anyway"),
             ["cancel"] = ("Отмена", "Cancel"),
             ["finding.net"] = ("выход в интернет", "connects to the internet"),
             ["finding.process"] = ("запуск программ", "launches programs"),
@@ -161,6 +178,8 @@ namespace DeSwitcher.Patcher.Logic
             ["finding.codegen"] = ("создание кода на лету", "generates code at runtime"),
             ["finding.obfuscation"] = ("запутанный код", "obfuscated code"),
             ["finding.unsafe"] = ("работа с памятью напрямую", "raw memory access"),
+            ["finding.tamper"] = ("изменение кода игры или загрузчика", "changes the code of the game or the loader"),
+            ["finding.fs-write"] = ("запись в файлы игры", "writes into game files"),
             ["finding.unreadable"] = ("повреждённый код", "corrupt code"),
         };
 

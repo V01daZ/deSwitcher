@@ -23,6 +23,16 @@ namespace DeSwitcher.Modes
         public bool Initialised;
         public bool MainDone;
         public bool OnLoadTried;
+        public bool OffNext;
+        public int PrepareMs;
+        public int CompileMs;
+        public int LoadMs;
+        public int MainMs;
+        public int Maps;
+        public string Error;
+        public System.Exception StartError;
+        public string StartedIn;
+        public bool NoEntry;
         public Sprite Thumbnail;
         public bool ThumbnailResolved;
     }
@@ -30,6 +40,7 @@ namespace DeSwitcher.Modes
     public sealed class CSharpModLoader : IModLoader
     {
         internal static CSharpModLoader Instance;
+        internal static LoadedMod Starting;
 
         private readonly Assembly game;
         private readonly string[] references;
@@ -72,6 +83,7 @@ namespace DeSwitcher.Modes
             if (info == null)
                 return null;
             info.WorkshopItem = workshopItem;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
 
             if (!again && all.Any(m => string.Equals(m.Info.Folder, info.Folder, StringComparison.OrdinalIgnoreCase)))
                 return null;
@@ -104,12 +116,12 @@ namespace DeSwitcher.Modes
                 return new PreparedMod
                 {
                     Mod = new LoadedMod { Info = info, Assembly = null, Mod = bad },
-                    Report = () => ModReport.Add(info.Folder, info.Name, DeSwitcher.Core.ModStatus.Dangerous, false, true)
+                    Report = () => ModReport.Add(info.Folder, info.Name, DeSwitcher.Core.ModStatus.Dangerous, false, true, error: bad.Errors[0])
                 };
             }
 
             var result = ModPipeline.Process(info.Folder, sources, info.AssemblyName ?? info.Name,
-                info.WorkshopItem ?? info.Identifier, info.Name, references, rewrites);
+                info.WorkshopItem ?? info.Identifier, info.Name, references, rewrites, info.Version, !info.Active);
 
             var mod = new Mod(info, this, source, new FileInfo(Path.Combine(info.Folder, "mod.json")));
             if (result.Verdict != null && !result.Verdict.MayLoad)
@@ -125,14 +137,15 @@ namespace DeSwitcher.Modes
 
             return new PreparedMod
             {
-                Mod = new LoadedMod { Info = info, Assembly = result.Assembly, Mod = mod, Hash = result.Verdict?.Hash, Plain = result.Verdict?.Plain ?? result.Verdict?.Hash },
+                Mod = new LoadedMod { Info = info, Assembly = result.Assembly, Mod = mod, Hash = result.Verdict?.Hash, Plain = result.Verdict?.Plain ?? result.Verdict?.Hash, CompileMs = result.CompileMs, PrepareMs = (int)watch.ElapsedMilliseconds },
                 Compiled = result.Compiled,
                 Report = () =>
                 {
+                    bool failed = result.Assembly == null && (result.Verdict == null || result.Verdict.MayLoad);
                     Log.Info("Loaded mod " + info.Name + (info.WorkshopItem != null ? " (Workshop " + info.WorkshopItem + ")" : "")
-                        + " -> " + (result.Verdict != null ? result.Verdict.Status.ToString() : "error"));
+                        + " -> " + (result.Verdict != null ? result.Verdict.Status.ToString() : "error") + (failed ? ", not built: " + result.Error : ""));
                     ModReport.Add(info.Folder, info.Name, result.Verdict != null ? result.Verdict.Status : DeSwitcher.Core.ModStatus.Clean,
-                        result.Assembly != null, result.Assembly == null && (result.Verdict == null || result.Verdict.MayLoad));
+                        result.Assembly != null, failed, false, result.Verdict?.CatalogSlug, result.Verdict, result.Error);
                 }
             };
         }
@@ -144,6 +157,7 @@ namespace DeSwitcher.Modes
             if (twin != null && (twin.Info.Active || !lm.Info.Active))
             {
                 Log.Warn("Skipped " + lm.Info.Folder + ": the same mod is already loaded from " + twin.Info.Folder);
+                ModTwins.Same(twin.Info, lm.Info);
                 return false;
             }
             Add(lm);
@@ -228,9 +242,10 @@ namespace DeSwitcher.Modes
         public void Enable(Mod mod)
         {
             var lm = Find(mod);
-            if (lm == null)
+            if (lm == null || lm.Mod.HasErrors)
                 return;
             lm.Info.Active = true;
+            lm.OffNext = false;
             lm.Info.SaveActive();
             SyncMetaActive(lm);
             InvokeOnLoad(lm);
@@ -242,9 +257,18 @@ namespace DeSwitcher.Modes
             if (lm == null)
                 return;
             lm.Info.Active = false;
+            lm.OffNext = false;
             lm.Info.SaveActive();
             SyncMetaActive(lm);
             Unload(mod);
+        }
+
+        internal LoadedMod Of(CSharpModInfo info) => all.FirstOrDefault(m => ReferenceEquals(m.Info, info));
+
+        internal void OffAfterRestart(LoadedMod lm, bool off)
+        {
+            lm.OffNext = off;
+            lm.Info.SaveActive(!off);
         }
 
         internal void Stop(LoadedMod lm)
@@ -340,22 +364,78 @@ namespace DeSwitcher.Modes
         {
             if (lm.Assembly == null || lm.GameMeta == null || lm.Initialised || !lm.Info.Active)
                 return;
-            CrashGuard.Run(lm.Info.Name, () =>
+            Refresher.During(lm.Info.Folder, () => CrashGuard.Run(lm.Info.Name, () => lm.LoadMs = Measure(lm, () =>
             {
                 if (ModInvoker.Invoke(lm.Assembly, lm.GameMeta, lm.Info.EntryPoint, "OnLoad"))
                     lm.Initialised = true;
-            });
+                Remember(lm, "OnLoad");
+            })));
+        }
+
+        private static void Remember(LoadedMod lm, string where)
+        {
+            if (ModInvoker.Failure == null)
+            {
+                if (lm.StartedIn == where)
+                {
+                    lm.StartError = null;
+                    lm.StartedIn = null;
+                }
+                return;
+            }
+            lm.StartError = ModInvoker.Failure;
+            lm.StartedIn = where;
+        }
+
+        internal void Rest(ModJob job)
+        {
+            var info = CSharpModInfo.Read(job.Folder.FullName);
+            if (info == null)
+                return;
+            info.WorkshopItem = job.WorkshopItem;
+            Add(new LoadedMod { Info = info, Mod = new Mod(info, this, job.Source, new FileInfo(Path.Combine(info.Folder, "mod.json"))) });
+        }
+
+        internal void Clear()
+        {
+            lock (mods)
+            {
+                mods.Clear();
+                all = new LoadedMod[0];
+            }
+        }
+
+        private static int Measure(LoadedMod lm, Action start)
+        {
+            int maps = MapRegistry.GetAllMaps().Count();
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var outer = Starting;
+            Starting = lm;
+            try
+            {
+                start();
+            }
+            finally
+            {
+                Starting = outer;
+            }
+            lm.Maps += Math.Max(0, MapRegistry.GetAllMaps().Count() - maps);
+            return (int)watch.ElapsedMilliseconds;
         }
 
         public void InvokeMain(LoadedMod lm)
         {
             if (lm.Assembly == null || lm.GameMeta == null || !lm.Info.Active)
                 return;
-            CrashGuard.Run(lm.Info.Name, () =>
+            Refresher.During(lm.Info.Folder, () => CrashGuard.Run(lm.Info.Name, () => lm.MainMs = Measure(lm, () =>
             {
-                if (!ModInvoker.Invoke(lm.Assembly, lm.GameMeta, lm.Info.EntryPoint, "Main") && !lm.Initialised)
+                lm.NoEntry = !ModInvoker.Invoke(lm.Assembly, lm.GameMeta, lm.Info.EntryPoint, "Main") && !lm.Initialised;
+                if (lm.NoEntry)
+                {
                     Log.Warn(lm.Info.Name + " has nothing to start: no Main in " + lm.Info.EntryPoint);
-            });
+                }
+                Remember(lm, "Main");
+            })));
             CrashGuard.Passed(lm.Info.Name);
         }
 

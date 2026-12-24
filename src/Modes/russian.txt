@@ -1,0 +1,1575 @@
+"Handheld" energy weapon. Emits bouncy balls of energy.	«Ручное» энергетическое оружие. Стреляет прыгучими шарами энергии.
+"Press {0} to..."	"Нажмите {0}, чтобы..."
+"{0}" contains invalid characters	В названии "{0}" есть недопустимые символы
+"{0}" is corrupted	Постройка "{0}" повреждена
+(empty)	(пусто)
+1. FILL WITH LIQUID\n\n2. ACTIVATE	1. ЗАЛЕЙТЕ ЖИДКОСТЬ\n\n2. АКТИВИРУЙТЕ
+1000kg Weight	Гиря 1000 кг
+128 tooth spur gear	Шестерня на 128 зубьев
+1L flask filled with nitroglycerine. Explosive and highly unstable.	Литровая колба с нитроглицерином. Взрывоопасно и крайне нестабильно.
+1L flask full of Gorse blood. Do not ingest.	Литровая колба с кровью горса. Внутрь не принимать.
+1L flask full of human blood.	Литровая колба с человеческой кровью.
+1L flask full of regular oil.	Литровая колба с обычным маслом.
+1x1 brick rectangle. I know it says cube, but the game is 2D.	Кирпичный прямоугольник 1x1. Да, написано «куб», но игра двухмерная.
+2 meter tall metal pole	Металлический столб высотой 2 метра
+2 meter tall wooden pillar	Деревянная колонна высотой 2 метра
+256 tooth spur gear	Шестерня на 256 зубьев
+32 tooth spur gear	Шестерня на 32 зуба
+64 tooth spur gear	Шестерня на 64 зуба
+9mm Pistol	Пистолет 9 мм
+<align=center><alpha=#50>No mod selected	<align=center><alpha=#50>Мод не выбран
+<alpha=#5A>Saved in version {0}	<alpha=#5A>Сохранено в версии {0}
+<b><color=#ff9>This only applies when the window mode is set to Borderless or Fullscreen.	<b><color=#ff9>Работает только без рамки или на весь экран.
+<b>Contributors</b>\nvarious features and improvements\\t<i>Aspa102</i>\nbugfixes and playtesting   <i>mishanya</i>\nsome qol work   <i>quickness</i>	<b>Участники</b>\nразные функции и улучшения\t<i>Aspa102</i>\nисправления и тестирование   <i>mishanya</i>\nудобства   <i>quickness</i>
+<b>Drag</b>\nDrag and rotate objects.	<b>Перетаскивание</b>\nТаскайте и вращайте предметы.
+<b>Environment</b>\n<size=80%>Edit the current environment settings\\nSome maps don't support some settings</size>	<b>Окружение</b>\n<size=80%>Настройки окружения на этой карте\nНекоторые карты поддерживают не всё</size>
+<b>Map settings</b>	<b>Настройки карты</b>
+<b>Modded Categories</b>\nCategories added by mods	<b>Категории модов</b>\nКатегории, добавленные модами
+<b>PREVIEW BUILD</b>\n<size=90%>you may encounter bugs and unfinished content</size>	<b>ПРЕДВАРИТЕЛЬНАЯ ВЕРСИЯ</b>\n<size=90%>возможны ошибки и недоделки</size>
+<b>Registered mod loaders</b>	<b>Загрузчики модов</b>
+<b>Required mods:</b>	<b>Нужны моды:</b>
+<b>Rigid Cable</b>\nIndestructible rigid connection.	<b>Жёсткий трос</b>\nНеразрушимое жёсткое соединение.
+<b>Steam Workshop</b>	<b>Мастерская Steam</b>
+<b>Steam is not initialised</b>	<b>Steam не запущен</b>
+<b>Use Wire</b>\nPropagates an activation trigger from one object to another.	<b>Провод активации</b>\nПередаёт сигнал активации от одного предмета к другому.
+<b>Wire</b>\nA conducting wire.	<b>Провод</b>\nПроводит ток.
+<b>{a}</b> or <b>{b}</b>\n<size=40>to spawn the selected item</size>	<b>{a}</b> или <b>{b}</b>\n<size=40>чтобы создать выбранный предмет</size>
+<color="yellow">This save is from a different version. This might cause issues.	<color="yellow">Сохранение из другой версии. Возможны проблемы.
+<color=#bbb>Retrieving subscriptions</color>	<color=#bbb>Получаем подписки</color>
+<color=#ff7000>Too many activation signals!</color>	<color=#ff7000>Слишком много сигналов активации!</color>
+<color=#ff9><b>This will only take effect if Vsync is disabled.	<color=#ff9><b>Работает, только если вертикальная синхронизация выключена.
+<color=green>activate</color> objects with <color=orange>%F</color>\n\n<color=green>rotate</color> objects with <color=orange>%A or %D </color>	<color=green>включайте</color> предметы: <color=orange>%F</color>\n\n<color=green>вращайте</color> предметы: <color=orange>%A или %D </color>
+<color=green>flip</color> objects around with <color=orange>%R</color>	<color=green>отражайте</color> предметы: <color=orange>%R</color>
+<color=green>pan</color> with <color=orange>%MB3</color>\n\n<color=orange>%MB2</color> to <color=green>delete</color>	<color=green>двигайте камеру</color>: <color=orange>%MB3</color>\n\n<color=orange>%MB2</color>, чтобы <color=green>удалить</color>
+<color=orange>%E or %Q</color> to <color=green>spawn</color> objects\n\nhold <color=orange>%M0</color> to <color=green>grab</color>	<color=orange>%E или %Q</color>, чтобы <color=green>создать</color> предмет\n\nзажмите <color=orange>%M0</color>, чтобы <color=green>взять</color>
+<color=red>NO HEART DETECTED</color>	<color=red>СЕРДЦЕ НЕ НАЙДЕНО</color>
+<size=1.2em>Fill this form and press "Submit" to report a bug.</size>\n\n<color=#FFF5>Your IP address, game log, limited system specifications, and loaded mods are included in the report for safety and efficacy. They are not publicly visible. \nBy submitting the report, you agree to share this information with the developer of the game.</color>	<size=1.2em>Заполните форму и нажмите «Отправить», чтобы сообщить об ошибке.</size>\n\n<color=#FFF5>Для безопасности и пользы к сообщению прилагаются ваш IP-адрес, журнал игры, краткие сведения о системе и список модов. Публично они не видны. \nОтправляя сообщение, вы соглашаетесь передать эти данные разработчику игры.</color>
+A beam forming energy weapon. Creates a short pulse of intense concentrated energy.	Энергетическое оружие, создающее луч. Выпускает короткий мощный импульс.
+A belt that conveys.	Лента, которая перемещает предметы.
+A belt that wraps around two objects, transferring rotational energy.	Ремень вокруг двух предметов, передаёт вращение.
+A blade of energy contained in a material field.	Энергетический клинок в силовом поле.
+A brick wall that will stand the test of time. Very resistant and heavy building material.	Кирпичная стена, которая выдержит испытание временем. Очень прочный и тяжёлый строительный материал.
+A button that activates when pressed	Кнопка, которая срабатывает при нажатии
+A capacitor that is slotted under the barrel of most guns. Applies the gun's charge to the bullets.	Конденсатор, который ставится под ствол почти любого оружия. Передаёт заряд оружия пулям.
+A chair that kind of looks like it belongs inside a bus	Кресло, которое похоже на автобусное
+A chair that looks really comfortable but is actually a bit too small for most people	На вид очень удобное кресло, но большинству людей оно маловато
+A colourable foreground element that keeps its texture unstretched when resized	Деталь переднего плана, цвет которой можно менять. При изменении размера текстура не растягивается
+A colourable laser pointer that becomes dangerous when powered.	Лазерная указка, цвет которой можно менять. Если подать питание, становится опасной.
+A computer monitor that looks like it belongs in an office.	Монитор, которому самое место в офисе.
+A conducting wire.	Проводит ток.
+A crossbow bolt. Points to where it goes	Болт для арбалета. Летит туда, куда указывает
+A crossbow that lauches a sharp bolt at high speed	Арбалет, который с большой скоростью стреляет острым болтом
+A decently sized room. Compared to the other maps, it's very small	Комната приличного размера. По сравнению с другими картами очень маленькая
+A destructible version of the blue propagation wire	Синий провод активации, который может порваться
+A destructible version of the green propagation wire	Зелёный провод активации, который может порваться
+A destructible version of the red propagation wire	Красный провод активации, который может порваться
+A device that emits a decimation field. The field is capable of phasing objects out of existence by deconstructing its individual atoms.	Создаёт поле уничтожения. Оно стирает предметы, разбирая их на отдельные атомы.
+A device that increments a value when receiving a <color=#44FF44>green signal<color=#FFFFFF>, decrements when receiving a <color=#FF4444>red signal<color=#FFFFFF> and resets when receiving a <color=#7777FF>blue signal<color=#FFFFFF>. \n\nWhen the value reaches a configurable "signal value", an activation signal is sent out and the value resets.	Прибавляет единицу от <color=#44FF44>зелёного сигнала<color=#FFFFFF>, убавляет от <color=#FF4444>красного<color=#FFFFFF> и сбрасывается от <color=#7777FF>синего<color=#FFFFFF>. \n\nКогда счёт доходит до заданного «значения сигнала», счётчик подаёт сигнал активации и сбрасывается.
+A device that, when activated, has a static rotation. It is nearly impossible to rotate.	Устройство, которое при активации не меняет угол. Повернуть его почти невозможно.
+A device that, when activated, stays upright.	Устройство, которое при активации держится вертикально.
+A digital speedometer. It displays the current velocity in white and the maximum recorded velocity in blue. All measured velocity is relative to the chamber.	Цифровой спидометр. Белым показана текущая скорость, синим - наибольшая. Скорость считается относительно комнаты.
+A digital thermometer. It accurately displays its own temperature if it is within -273 and 9999 degrees Celsius. Designed to withstand temperatures up to 3.4028235e38 degrees Celsius!	Цифровой термометр. Точно показывает свою температуру от -273 до 9999 градусов Цельсия. Рассчитан на температуру до 3,4028235e38 градуса!
+A drug that temporarily disables a person	Препарат, который на время отключает человека
+A durable pane of glass. Much stronger than a regular glass pane.	Прочный лист стекла. Намного крепче обычного.
+A fully automatic beam forming energy weapon. Creates a rapid sequence of short pulsed energy.	Автоматическое энергетическое оружие, создающее луч. Выпускает быструю серию коротких импульсов.
+A fully automatic light machine gun. Comes with the classic unending ammo belt. Supports underbarrel attachments.	Автоматический ручной пулемёт с бесконечной лентой патронов. Можно поставить подствольный модуль.
+A generator thats ten times as powerful as the smaller version. This thing is so incredibly unstable and dangerous that it may cause unwanted behaviour. Use with caution.	В десять раз мощнее обычного генератора. Штука настолько нестабильная и опасная, что может повести себя непредсказуемо. Осторожно.
+A handheld kinetic energy weapon that launches a slug at supersonic speed. High penetration, low damage. The projectile vaporises nearly instantly, and leaves a trail of ionised air behind it.	Ручное кинетическое оружие, разгоняет болванку до сверхзвуковой скорости. Хорошо пробивает, но наносит мало урона. Снаряд почти сразу испаряется и оставляет след ионизированного воздуха.
+A heavy container train wagon. Does not move on its own.	Тяжёлый грузовой вагон с контейнером. Сам не едет.
+A human being, very fragile.	Человек, очень хрупкий.
+A humanoid robot. Larger, heavier, and more durable than a human	Человекоподобный робот. Крупнее, тяжелее и прочнее человека
+A lamp that does not offer comfort.	Лампа, от которой неуютно.
+A large heavy truck with lots of space	Большой тяжёлый грузовик, в котором много места
+A larger, more powerful piston.	Большой и более мощный поршень.
+A link between two objects that allows them to phase through each other. Only visible in Detail Mode.	Связь, из-за которой два предмета проходят друг сквозь друга. Видна только в подробном виде.
+A link between two objects that propagates signals between them. Only visible in Detail Mode.	Связь, которая передаёт сигналы между двумя предметами. Видна только в подробном виде.
+A little engine that only propels itself while submerged.	Небольшой мотор, который тянет только под водой.
+A metal square. It says cube, I know. I've explained this before.	Металлический квадрат. Да, написано «куб». Я уже объяснял.
+A metal tube that is just a little taller than a human.	Металлическая труба чуть выше человека.
+A mirror that partially dissolves when powered.	Зеркало, которое частично исчезает при подаче питания.
+A pane made of fragile glass	Лист хрупкого стекла
+A platform that, when activated, propels itself in the air	Платформа, которая при активации взлетает в воздух
+A powerful tesla coil	Мощная катушка Теслы
+A pressure valve that will toggle when activated. Only lets pressure through. It can block liquid pressure flow when connected with blood vessel wires.\n<color=#44FF44>Green signals<color=#FFFFFF> toggle. <color=#FF4444>Red signals<color=#FFFFFF> open. <color=#7777FF>Blue signals<color=#FFFFFF> close.	Клапан, который переключается при активации. Пропускает только давление. Может перекрыть давление, если подключён проводами для крови.\n<color=#44FF44>Зелёные сигналы<color=#FFFFFF> переключают. <color=#FF4444>Красные<color=#FFFFFF> открывают. <color=#7777FF>Синие<color=#FFFFFF> закрывают.
+A relatively outdated desktop computer.	Немного устаревший настольный компьютер.
+A relatively small boulder. Supposedly made of minerals.	Сравнительно небольшой валун. Говорят, из минералов.
+A relatively small, awful creature. Gorses are intelligent and malicious. They also tend to smell of burnt glue.	Сравнительно небольшое жуткое существо. Горсы умны и злобны. А ещё от них обычно пахнет горелым клеем.
+A relatively weak thruster that generates no heat, doesn't burn anything, and doesn't vibrate.	Довольно слабый двигатель, который не греется, ничего не поджигает и не вибрирует.
+A replica of a mythical sword. The blade is monomolecular, allowing it to pierce any material weaker than itself. Activation mechanically fires a ball of fire from the tip of the blade.	Копия легендарного меча. Лезвие толщиной в одну молекулу пробивает любой материал слабее себя. При активации выпускает огненный шар с кончика клинка.
+A replica of an old subterranean part of the facility.	Копия старой подземной части комплекса.
+A replica of one of the many reactors of the facility, complete with surrounding rooms.	Копия одного из многих реакторов комплекса вместе с соседними комнатами.
+A rotor that dynamically adjusts it's angle to point directly towards you. The angle is locked in once deactivated.	Ротор, который сам поворачивается к вашему курсору. После отключения угол фиксируется.
+A scope which is slotted onto the top of most guns. Slightly increases accuracy.	Прицел, который ставится сверху почти на любое оружие. Немного повышает точность.
+A semi automatic pistol. Supports scoped and underbarrel attachments	Полуавтоматический пистолет. Можно поставить прицел и подствольный модуль
+A sentry turret that targets anything that seems to be alive	Сторожевая турель, целится во всё, что кажется живым
+A serum that allows the user to breathe underwater as long as it circulates in their blood stream.	Сыворотка, которая позволяет дышать под водой, пока она есть в крови.
+A serum that speeds up the blood clotting process. Will heal all bleeding wounds.	Сыворотка, ускоряющая свёртывание крови. Закрывает все кровоточащие раны.
+A sharp metal sword	Острый металлический меч
+A sheet of insulating material. It's designed to insulate against temperature and electricity.	Лист изолирующего материала. Защищает от температуры и электричества.
+A shotgun. Supports scoped and underbarrel attachments	Дробовик. Можно поставить прицел и подствольный модуль
+A silent, small light.	Тихая маленькая лампочка.
+A simplified background may help decrease compression artifacts in screen recordings. Simplified rendering does not increase performance.	С простым фоном меньше искажений на записи экрана. Быстрее игра не станет.
+A small 350ml bottle. If continuously used, it will transfer it contents to whatever is at the opening.	Небольшая бутылка на 350 мл. Если удерживать активацию, содержимое переливается в то, что у горлышка.
+A small energy container	Небольшой источник энергии
+A small fireworks rocket	Небольшая ракета для фейерверка
+A small flashlight that is slotted under the barrel of most guns.	Небольшой фонарик, который ставится под ствол почти любого оружия.
+A small holographic text display emitter.	Небольшой голографический излучатель текста.
+A small laser pointer that is slotted under the barrel of most guns. Increases accuracy.	Небольшая лазерная указка, которая ставится под ствол почти любого оружия. Повышает точность.
+A small sheet designed to stop bullets. It is not inpenetrable, but it's very resistant.	Небольшой лист, который останавливает пули. Пробить его можно, но он очень прочный.
+A small speaker capable of playing audio files.	Небольшой динамик, который проигрывает звуковые файлы.
+A small thruster that propels itself forward when activated.	Небольшой реактивный двигатель, при активации толкает сам себя вперёд.
+A sniper rifle. Supports underbarrel attachments.	Снайперская винтовка. Можно поставить подствольный модуль.
+A space scattered with floating rectangles	Пространство с парящими прямоугольниками
+A submachine gun. Supports scoped and underbarrel attachments	Пистолет-пулемёт. Можно поставить прицел и подствольный модуль
+A super high tech wireless membrane keyboard! Some of the keys seem more worn than others.	Суперсовременная беспроводная мембранная клавиатура! Некоторые клавиши стёрты сильнее других.
+A suspended motorised wheel	Колесо с мотором и подвеской
+A table that is too tall for some people, and too short for others, but it can't be adjusted because it's being shared by mulitple people.	Стол, который одним слишком высок, а другим слишком низок. Подогнать его нельзя, потому что за ним сидит несколько человек.
+A tall tree. It was never alive.	Высокое дерево. Оно никогда не было живым.
+A tank that can store 5L of liquid. Activation will cycle to the next pressure mode. A <color=#FF4444>red signal<color=#FFFFFF> will cycle to the previous mode. \n\nPUSH: Force liquid out of the tank\nPULL: Force liquid to flow in the tank\nIDLE: Let other pressure sources decide: liquid will seek equilibrium\nDRAIN: Pull and drain liquid	Бак на 5 л жидкости. Активация включает следующий режим давления, а <color=#FF4444>красный сигнал<color=#FFFFFF> - предыдущий. \n\nВЫТАЛКИВАТЬ: выгоняет жидкость из бака\nВТЯГИВАТЬ: затягивает жидкость в бак\nПОКОЙ: решают другие источники давления, жидкость приходит в равновесие\nСЛИВ: втягивает и сливает жидкость
+A thermonuclear bomb. Easily the most powerful bomb available.	Термоядерная бомба. Самая мощная бомба из всех.
+A thruster designed to hover above a surface. The hover force increases when powered. Hover height can be set using the context menu. <color=#FF4444>Red signals<color=#FFFFFF> increase the hover height. <color=#7777FF>Blue signals<color=#FFFFFF> decrease the hover height.	Двигатель, который парит над поверхностью. С питанием сила растёт. Высота задаётся в контекстном меню. <color=#FF4444>Красные сигналы<color=#FFFFFF> поднимают выше, <color=#7777FF>синие<color=#FFFFFF> опускают ниже.
+A tonne of steel	Тонна стали
+A traditional naval contact mine that is designed to be chained to an achor. Violently detonates when one of its horns is pressed down.	Обычная контактная морская мина, которую крепят цепью к якорю. Взрывается, если нажать на один из её рогов.
+A valve that will toggle when activated. It can block liquid flow when connected with blood vessel wires.\n<color=#44FF44>Green signals<color=#FFFFFF> toggle. <color=#FF4444>Red signals<color=#FFFFFF> open. <color=#7777FF>Blue signals<color=#FFFFFF> close.	Кран, который переключается при активации. Может перекрыть жидкость, если подключён проводами для крови.\n<color=#44FF44>Зелёные сигналы<color=#FFFFFF> переключают. <color=#FF4444>Красные<color=#FFFFFF> открывают. <color=#7777FF>Синие<color=#FFFFFF> закрывают.
+A very heavy combat tank that fires explosive shells	Очень тяжёлый боевой танк, стреляет разрывными снарядами
+A virus that turns living beings into zombies	Вирус, который превращает живых существ в зомби
+A weapon that launches shells that explode on impact	Оружие, снаряды которого взрываются при ударе
+A wire that transfers liquid between containers. Usually used to siphon blood from humans.	Переливает жидкость между ёмкостями. Обычно им выкачивают кровь из людей.
+ABRUPT SHUTDOWN RECOVERY	ВОССТАНОВЛЕНИЕ ПОСЛЕ СБОЯ
+ACTIVE	ВКЛЮЧЁН
+AK-47	АК-47
+Abyss	Бездна
+Accelerator	Ускоритель
+Accept risk	Принять риск
+Access environment settings. These will only last for the current session.	Настройки окружения. Действуют только до выхода с карты.
+Accumulator	Аккумулятор
+Acid	Кислота
+Acid Syringe	Шприц с кислотой
+Activate	Активировать
+Activate object under cursor	Активировать предмет под курсором
+Activate object under cursor / currently holding	Активировать предмет под курсором или в руке
+Activates whatever is in front of the emitter. Do not look into the operational end of the device.	Активирует всё, что находится перед излучателем. Не смотрите в рабочий конец устройства.
+Activation Fuse	Предохранитель активации
+Activation Toggle	Переключатель активации
+Activation Transformer	Преобразователь в активацию
+Activation link	Связь активации
+Activation signal channel converter. Converts <color=#7777FF>blue<color=#FFFFFF> to <color=#44FF44>green<color=#FFFFFF> and vice versa.	Меняет канал сигнала активации. Превращает <color=#7777FF>синий<color=#FFFFFF> в <color=#44FF44>зелёный<color=#FFFFFF> и наоборот.
+Activation signal channel converter. Converts <color=#7777FF>blue<color=#FFFFFF> to <color=#FF4444>red<color=#FFFFFF> and vice versa.	Меняет канал сигнала активации. Превращает <color=#7777FF>синий<color=#FFFFFF> в <color=#FF4444>красный<color=#FFFFFF> и наоборот.
+Activation signal channel converter. Converts <color=#FF4444>red<color=#FFFFFF> to <color=#44FF44>green<color=#FFFFFF> and vice versa.	Меняет канал сигнала активации. Превращает <color=#FF4444>красный<color=#FFFFFF> в <color=#44FF44>зелёный<color=#FFFFFF> и наоборот.
+Activator Electrode	Электрод-активатор
+Active	Работает
+Adhesive Coupler	Липкая сцепка
+Adjust the intensity of the screenshake. Default is 1x.	Насколько сильно трясётся экран. По умолчанию 1x.
+Adrenaline	Адреналин
+Adrenaline Syringe	Шприц с адреналином
+Alert when mods significantly affect loading times	Сообщать, если моды замедляют загрузку
+Ambience	Фон
+Ambience Highpass	Срез низких частот фона
+Ambient temperature	Температура воздуха
+Ambient temperature transfer	Тепло через воздух
+Amount of time the cursor has to hover over something before a tooltip is shown	Сколько держать курсор, чтобы появилась подсказка
+An adrenaline shot.	Укол адреналина.
+An attachment that is slotted under the barrel of most guns. Somehow converts rounds into explosive rounds.	Ставится под ствол почти любого оружия. Каким-то образом делает пули разрывными.
+An attachment that is slotted under the barrel of most guns. Somehow converts rounds into incendiary rounds.	Ставится под ствол почти любого оружия. Каким-то образом делает пули зажигательными.
+An automatic ceiling turret. It scans for living organisms in a 20 meter radius around itself and kills it.\nIts base is frozen when created.	Автоматическая потолочная турель. Ищет живых существ в радиусе 20 метров и убивает их.\nЕё основание сразу заморожено.
+An automatic laser machine rifle	Автоматическая лазерная винтовка
+An axe. Heavy and sharp.	Топор. Тяжёлый и острый.
+An electric bi-wheeled unicycle with no chain??? How does it work.	Электрический двухколёсный одноколёсник без цепи??? Как он вообще едет.
+An electromagnet that, when activated, attracts magnetic objects in a 15 meter radius.	Электромагнит, который при активации притягивает магнитные предметы в радиусе 15 метров.
+An electronic display capable of showing any text	Электронный экран, который показывает любой текст
+An empty syringe	Шприц без содержимого
+An explosive that absorbs all energy in the environment and violently releases it.	Взрывчатка, которая поглощает всю энергию вокруг и резко высвобождает её.
+An explosive with a large blast radius and a powerful shockwave.	Взрывчатка с большим радиусом взрыва и мощной ударной волной.
+An infrared thermometer with a maximum range of 7 meters. It will display the temperature of the object hit by the infrared ray.	Инфракрасный термометр с дальностью до 7 метров. Показывает температуру предмета, на который попал луч.
+An object that allows something to slide in between. Only the coloured parts collide.	Предмет, внутри которого может скользить что-то ещё. Сталкиваются только цветные части.
+An old jukebox	Старый музыкальный автомат
+Anchor	Якорь
+Android	Андроид
+Angle in degrees	Угол в градусах
+Angle snap set to {0} degrees	Шаг угла: {0}°
+Angle snap size	Шаг угла
+Animation phase in degrees	Фаза в градусах
+Anti-aliasing (SMAA)	Сглаживание (SMAA)
+Anti-aliasing attempts to get rid of jagged edges.	Убирает «лесенки» на краях.
+Apply	Применить
+Archelix Caster	Арчеликс
+Are you sure Steam is open? Try restarting the game and the Steam client.	Точно ли открыт Steam? Попробуйте перезапустить игру и Steam.
+Are you sure you want to permanently remove {0}?	Точно удалить навсегда {0}?
+Are you sure you want to unsubscribe from {0}?	Точно отписаться от {0}?
+Area	Площадь
+Arrange objects	Расположить предметы
+Assault Rifle	Штурмовая винтовка
+Atom Bomb	Атомная бомба
+Attach Blood Wire	Подключите провод для крови
+Attaches to all objects around it in a small radius when activated. Releases objects when activated again.	При активации прицепляется ко всем предметам рядом. При повторной активации отпускает.
+Attract everything in a small radius around you.	Притягивает всё в небольшом радиусе вокруг курсора.
+Audio can play at volumes that exceed set limits. It is recommended you keep this turned on to prevent hearing damage. You enable this at your own risk!	Звук бывает громче заданного предела. Лучше не выключать, чтобы не повредить слух. Выключаете на свой риск!
+Automatic assault rifle. Supports scoped and underbarrel attachments.	Автоматическая штурмовая винтовка. Можно поставить прицел и подствольный модуль.
+Automatic spike launching weapon	Автоматическое оружие, стреляющее шипами
+Axe	Топор
+BG Signal Converter	Преобразователь сигнала С-З
+BR Signal Converter	Преобразователь сигнала С-К
+Back	Назад
+Balloon	Воздушный шар
+Bandage	Бинт
+Baseball Bat	Бейсбольная бита
+Basic indestructible wooden wheel.	Простое неразрушимое деревянное колесо.
+Battery	Батарейка
+Bazooka	Базука
+Beam Repeater	Скорострельная лучевая винтовка
+Beam Rifle	Лучевая винтовка
+Bell	Колокол
+Bell A4	Колокол A4 (ля)
+Bell B4	Колокол B4 (си)
+Bell C4	Колокол C4 (до)
+Bell C5	Колокол C5 (до)
+Bell D4	Колокол D4 (ре)
+Bell E4	Колокол E4 (ми)
+Bell F4	Колокол F4 (фа)
+Bell G4	Колокол G4 (соль)
+Bell that rings the A4 note	Колокол с нотой A4 (ля)
+Bell that rings the B4 note	Колокол с нотой B4 (си)
+Bell that rings the C4 note	Колокол с нотой C4 (до)
+Bell that rings the C5 note	Колокол с нотой C5 (до)
+Bell that rings the D4 note	Колокол с нотой D4 (ре)
+Bell that rings the E4 note	Колокол с нотой E4 (ми)
+Bell that rings the F4 note	Колокол с нотой F4 (фа)
+Bell that rings the G4 note	Колокол с нотой G4 (соль)
+Beverage M04	Напиток M04
+Bicycle	Велосипед
+Big automatic laser sentry turret	Большая автоматическая лазерная турель
+Big metal beam	Большая металлическая балка
+Blaster	Бластер
+Blaster Rifle	Бластерная винтовка
+Blaster gun	Бластерный пистолет
+Blink	мигает
+Blocks	Блоки
+Blood Flask	Колба с кровью
+Blood Tank	Бак для крови
+Bloom	Свечение
+Bloom is a post processing effect that gives the illusion of objects being extremely bright.	Эффект, из-за которого яркие предметы словно светятся.
+Blue LED Bulb	Синяя светодиодная лампа
+Blue cathode light	Синяя неоновая лампа
+Blue propagation wire	Синий провод активации
+Boat Motor	Лодочный мотор
+Bone Eating Syringe	Шприц, разъедающий кости
+Bone eating poison	Яд, разъедающий кости
+Borderless	Без рамки
+Bottle	Бутылка
+Bowl	Миска
+Bowling Ball	Шар для боулинга
+Bowling Pin	Кегля
+Bowling pins are the target of the bowling ball in various bowling games including tenpins, five-pins, duckpins, and candlepins. \nFrom Wikipedia, the free encyclopedia.	Кегли - цель шара для боулинга в разных видах этой игры: с десятью кеглями, с пятью кеглями, дакпин и кэндлпин. \nИз Википедии, свободной энциклопедии.
+Box that dampens movement when activated.	Блок, который гасит движение, пока включён.
+Brain damage	Повреждение мозга
+Break bone	Сломать кость
+Break engine	Сломать двигатель
+Brick	Кирпич
+Brick Cube	Кирпичный куб
+Brick Wall	Кирпичная стена
+Brick made of stone	Кирпич из камня
+Brighter, more efficient, more durable, and less painful to touch.	Ярче, экономнее, прочнее, и трогать её не так больно.
+Brightness	Яркость
+Bring to front	На передний план
+Bug report form	Сообщение об ошибке
+Building	Постройка
+Bullet cracks and whizzes	Свист пуль
+Bullet tracers	Трассеры пуль
+Bulletproof Sheet	Пуленепробиваемый лист
+Burrows into alive items. An item added in collaboration with Mutilate-a-Doll 2	Вгрызается в живое. Предмет добавлен вместе с авторами Mutilate-a-Doll 2
+Bus	Автобус
+Bus Chair	Кресло из автобуса
+Button	Кнопка
+Buzzer	Динамик
+Buzzer audio cannot last longer than {0} seconds	Звук динамика не может быть длиннее {0} с
+Buzzer contains malformed audio data	В динамике повреждённый звук
+CATASTROPHIC TEMPERATURE	КАТАСТРОФИЧЕСКАЯ ТЕМПЕРАТУРА
+CLEAR	РАЗРЯД
+COMPILING	СБОРКА
+CONTROL ROD DEPTH: {0}	ГЛУБИНА СТЕРЖНЕЙ: {0}
+CONTROLS	УПРАВЛЕНИЕ
+COOLING PUMPS: {0}	НАСОСЫ: {0}
+CRT Television	Телевизор с кинескопом
+CURRENT REACTOR DATA	ДАННЫЕ РЕАКТОРА
+Cable	Трос
+Camera	Камера
+Can only propagate an activation signal once.	Может пропустить сигнал активации только один раз.
+Can't upload to Workshop	Загрузить в Мастерскую нельзя
+Cancel	Отмена
+Capacitor Attachment	Модуль: конденсатор
+Car	Машина
+Cardiopulmonary Bypass Machine	Аппарат искусственного кровообращения
+Casts a small field that holds objects in place relative to the emitter.	Создаёт небольшое поле, которое удерживает предметы на месте относительно излучателя.
+Cathode light	Неоновая лампа
+Ceiling Turret	Потолочная турель
+Celsius	Цельсий
+Center of mass	Центр массы
+Centrifuge	Центрифуга
+Ceramic plate	Керамическая тарелка
+Chain	Цепь
+Chainsaw	Бензопила
+Change colour	Сменить цвет
+Change key	Сменить клавишу
+Change mode	Сменить режим
+Change the ambient temperature	Температура воздуха на карте
+Change the animation mode of the light	Сменить режим мигания лампы
+Change the blade colour	Сменить цвет клинка
+Change the chance the artificial sky generates a lightning bolt	Как часто искусственное небо бьёт молниями
+Change the colour of this object	Сменить цвет предмета
+Change the gravity	Сила притяжения
+Change the light colour	Сменить цвет света
+Change the radio channel	Сменить канал рации
+Change the way HDR colours are displayed.	Как показываются яркие цвета.
+Change what the display displays on its display	Изменить то, что показывает экран на экране
+Changed to {0!} tab	Вкладка: {0}
+Channel name	Название канала
+Charged energy weapon. Fires an explosive projectile that slowly releases its energy mid-flight by arcing to nearby objects. The weapon increases its output when held.	Энергетическое оружие с зарядкой. Выпускает взрывной снаряд, который в полёте бьёт разрядами по предметам рядом. Чем дольше держать, тем сильнее выстрел.
+Chemical that eats bones	Химикат, который разъедает кости
+Chemistry	Химия
+Choose bell note	Выберите ноту колокола
+Choose between different gore shaders.	Как рисуются раны.
+Choose objects under cursor	Выбрать из предметов под курсором
+Circulation poison	Яд кровообращения
+Clamp	Зажим
+Clamp audio volume	Ограничить громкость
+Classic automatic assault rifle. Supports scoped and underbarrel attachments	Классический автомат. Можно поставить прицел и подствольный модуль
+Classic handgun. Supports scoped and underbarrel attachments	Классический револьвер. Можно поставить прицел и подствольный модуль
+Clean cuboid	Чистый брусок
+Clear animation override	Обычное поведение
+Clear counter	Сбросить счётчик
+Clear counter value	Сбросить значение счётчика
+Clear debris	Убрать мусор
+Clear everything	Удалить всё
+Clear living	Убрать живых
+Cleared chamber	Комната очищена
+Cleared debris	Мусор убран
+Cleared everything	Всё убрано
+Cleared living	Живые убраны
+Clearly describe how to reproduce the bug. If the bug cannot be reproduced, it will be ignored	Понятно опишите, как повторить ошибку. Если повторить её нельзя, сообщение не будет рассмотрено
+Clears all "living" things.	Убрать всё «живое».
+Clears all debris and decals.	Убрать мусор и следы.
+Clears everything.	Удалить всё.
+Click to edit	Нажмите, чтобы изменить
+Close	Закрыть
+Coagulation Syringe	Шприц свёртывания крови
+Coagulation serum	Сыворотка свёртывания
+Cobblestone Wall	Стена из булыжника
+Collision calculations	Расчёт столкновений
+Collision quality	Качество столкновений
+Colourable LED bulb. Bright, efficient, and durable.	Светодиодная лампа, цвет можно менять. Яркая, экономная и прочная.
+Combustion agent	Средство возгорания
+Concrete slab	Бетонная плита
+Consciousness	Сознание
+Consider disabling some mods for faster load times	Выключите часть модов, чтобы игра загружалась быстрее
+Consider disabling these mods for faster load times:	Выключите эти моды, чтобы игра загружалась быстрее:
+Container Wagon	Вагон-контейнер
+Context menu	Контекстное меню
+Continue	Продолжить
+Continuous	Точное
+Continuously sends out activation signals if activated.	Пока включён, непрерывно подаёт сигналы активации.
+Contraption directory malformed	Папка постройки повреждена
+Contraption does not exist.	Такой постройки нет.
+Contraption name	Название постройки
+Contraptions cannot be uploaded from family shared games.	Из игры по семейному доступу загружать постройки нельзя.
+Contraptions saved	Сохранено построек
+Controlled powerful explosive. Can only detonate by activation.	Мощная управляемая взрывчатка. Взрывается только при активации.
+Controls	Управление
+Convert to {0}	Сменить на: {0}
+Conveyor Belt	Конвейерная лента
+Coolant	Охладитель
+Cooling Element	Охлаждающий элемент
+Cools down to a configurable target temperature from 0 to -273.15 degrees Celcius.	Охлаждается до заданной температуры от 0 до -273,15 градуса Цельсия.
+Copied {0} objects	Скопировано предметов: {0}
+Copies the selected objects	Скопировать выбранные предметы
+Copper wire	Медный провод
+Copy	Копировать
+Could not create workshop item	Не удалось создать предмет в Мастерской
+Could not find the selected piano key...	Такая нота не нашлась...
+Could not save file.	Не удалось сохранить файл.
+Counter	Счётчик
+Cower	Закрыться
+Crate	Ящик
+Crossbow	Арбалет
+Crossbow Bolt	Арбалетный болт
+Crushing poison	Сдавливающий яд
+Crystal	Кристалл
+DRAIN	СЛИВ
+Dampening Box	Гасящий блок
+De staf van Sinterklaas	Посох Синтерклааса
+De staf van de goedheiligman zelf.	Посох самого святого Николая.
+Death Syringe	Шприц смерти
+Debug discoloration liquid	Отладочная обесцвечивающая жидкость
+Debug messages will be logged as notifications in-game. Messages include warnings, errors, and unhandled exceptions. It is recommended to keep this off.	В игре будут появляться предупреждения и ошибки. Лучше не включать.
+Decals	Следы
+Decimator	Дециматор
+Decoupler	Расцепитель
+Decrease cooling	Меньше охлаждения
+Decrement angle snap	Уменьшить шаг угла
+Decrement bell note	На ноту ниже
+Decrement grid size	Уменьшить шаг сетки
+Decrement layer	Понизить слой
+Decrement order	Понизить порядок
+Default	Обычная
+Defibrillator	Дефибриллятор
+Delete	Удалить
+Delete object	Удалить предмет
+Deletes the selected objects	Удалить выбранные предметы
+Depressurise	Понизить давление
+Depressurise the connected container	Понизить давление в подключённой ёмкости
+Depth	Глубина
+Describe the issue	Опишите проблему
+Deserialisation error! This contraption is incompatible.	Ошибка чтения! Эта постройка не подходит.
+Destructible	Разрушаемое
+Destructible blue propagation wire	Рвущийся синий провод активации
+Destructible conductive wire.	Проводит ток, может порваться.
+Destructible metal spring	Металлическая пружина, может сломаться
+Destructible non-conductive wire.	Не проводит ток, может порваться.
+Destructible pin	Штифт, может сломаться
+Destructible propagation wire	Рвущийся провод активации
+Destructible red propagation wire	Рвущийся красный провод активации
+Destructible rigid strut	Жёсткая распорка, может сломаться
+Destructible spring	Хрупкая пружина
+Destructible steel fixed wiring	Стальное неподвижное крепление, может сломаться
+Destructible vase	Хрупкая ваза
+Destructible wall	Разрушаемая стена
+Destructible wooden fixed wiring	Деревянное неподвижное крепление, может сломаться
+Detached 120mm Cannon	Снятая пушка 120 мм
+Detached 30mm HEAT Cannon	Снятая кумулятивная пушка 30 мм
+Detached Beam Cannon	Снятая лучевая пушка
+Detached Laser Cannon	Снятая лазерная пушка
+Detached Ray Cannon	Снятая пушка-излучатель
+Detail view	Подробный вид
+Detector	Датчик
+Determine the upper bound of the framerate.	Наибольшее число кадров в секунду.
+Determines how fast zooming using the mouse wheel is. Default is 1x.	Как быстро колёсико приближает камеру. По умолчанию 1x.
+Determines how much force is needed to crush a limb. Default is 100%.	Какая сила нужна, чтобы раздавить часть тела. По умолчанию 100%.
+Determines how much slower the time will pass in slow motion mode. Default is 20%.	С какой скоростью идёт время в замедлении. По умолчанию 20%.
+Determines the amount of physics iterations for the physics simulation. Higher values cause the simulation to be more accurate at the cost of performance. Values greater than 128 may have diminishing returns. Default is 32.	Сколько раз игра уточняет физику. Чем больше, тем точнее, но медленнее. Выше 128 разница почти не видна. По умолчанию 32.
+Determines the quality of the collision detection. Discrete mode is much faster, but less accurate. Continuous mode prevents objects from passing through each other at high velocities. Dynamic mode switches between the two based on velocity.	Насколько точно считаются столкновения. "Простое" намного быстрее, но менее точное. "Точное" не даёт предметам пролетать друг сквозь друга на большой скорости. "Смешанное" само выбирает между ними по скорости.
+Determines the speed unit used throughout the game. Meters per second by default.	В чём игра показывает скорость. По умолчанию в метрах в секунду.
+Determines the temperature unit used throughout the game. Celsius by default.	В чём игра показывает температуру. По умолчанию в градусах Цельсия.
+Determines the way the window is presented.	Как показывается окно игры.
+Determines what method is used to get which object is selected. Mass picks the object with the smallest mass. Area picks the object with the smallest overall area. Depth picks the object with the highest sorting order. Basically, picks the first object you see, usually.	По какому правилу выбирается предмет под курсором. "Масса" - самый лёгкий, "Площадь" - самый маленький, "Глубина" - тот, что нарисован ближе всех. Обычно это первый предмет, который вы видите.
+Device that measures how much power it is receiving	Показывает, сколько энергии получает
+Different kinds of explosives each with different properties and strengths	Разная взрывчатка со своими свойствами и силой
+Disable	Выключить
+Disable all	Выключить все
+Disable collision	Выкл. столкновения
+Disable heat damage	Отключить урон от жара
+Disable infinite source	Обычный запас
+Disable machine heat damage	Механизм не будет ломаться от жара
+Disable {0!}	Выключить: {0}
+Disabled	Выключено
+Disassembler	Разборщик
+Discord server	Сервер Discord
+Discrete	Простое
+Disengage parking brakes	Снять с ручника
+Dismemberment loose tissue	Ткани на месте отрыва
+Dismemberment of limbs may expose loose stringy tissue.	На месте отрыва могут свисать ткани.
+Displays the current framerate in the top-right of the screen.	Число кадров в секунду справа сверху.
+Distant sound effects	Далёкие звуки
+Distortion poison	Искажающий яд
+Do you want to continue?	Продолжить?
+Do you want to upload	Загрузить
+Don't save anything and resume the game	Ничего не сохранять и вернуться в игру
+Don't show this again	Больше не показывать
+Double trigger	Двойной сигнал
+Double trigger gate	Двойной сигнал
+Double trigger receiver	Двойной сигнал
+Downscale the resolution that the game is being rendered at.	Игра рисуется в меньшем разрешении.
+Drag and rotate objects.	Таскайте и вращайте предметы.
+Drag object	Тащить предмет
+Drain the container of its contents	Слить всё содержимое
+Drive	Управлять
+Drive extra 1	Дополнительно 1
+Drive extra 2	Дополнительно 2
+Drive extra 3	Дополнительно 3
+Drive extra 4	Дополнительно 4
+Drive left	Ехать влево
+Drive right	Ехать вправо
+Drive selected objects	Управлять выбранным
+Driving	Вождение
+Driving nothing at all	Вы ничем не управляете
+Driving {0}	Под управлением: {0}
+Driving {0} objects	Под управлением предметов: {0}
+Drop on death	Ронять предметы при смерти
+Duplicates the liquids that are present upon activation	Удваивает жидкости, которые были внутри в момент активации
+Durability serum	Сыворотка прочности
+Dynamic	Смешанное
+Dynamite	Динамит
+EMP Generator	Генератор ЭМИ
+ERROR	ОШИБКА
+Eats flesh.	Разъедает плоть.
+Edit channel	Сменить канал
+Edit layer	Слой
+Edit layers of selected objects	Слои выбранного
+Edit text	Изменить текст
+Edit the map properties	Изменить свойства карты
+Edit trigger key	Сменить клавишу триггера
+Electricity	Электричество
+Electricity Transformer	Преобразователь в электричество
+Electromagnet	Электромагнит
+Electronics	Электроника
+Emergency siren	Аварийная сирена
+Empty Syringe	Пустой шприц
+Empty flask. It is made of indestructible divine substance that the creators call "polymethylmethacrylaat". Has a capacity of one litre.	Пустая колба. Сделана из неразрушимого божественного вещества, которое создатели зовут «polymethylmethacrylaat». Вмещает один литр.
+Enable	Включить
+Enable all	Включить все
+Enable collision	Вкл. столкновения
+Enable heat damage	Включить урон от жара
+Enable infinite source	Бесконечный запас
+Enable machine heat damage	Механизм будет ломаться от жара
+Enable {0!}	Включить: {0}
+Enabled	Включено
+Enabling this will cause the generation of procedural flesh and bone fragments on full limb crush. This may cause performance issues when lots of limbs are destroyed.	Если включено, раздавленная часть тела разлетается на куски плоти и кости. Если их много, игра может тормозить.
+Energy Sword	Энергетический меч
+Energy Vessel Explosive	Энергетическая взрывчатка
+Engage parking brakes	Включить ручник
+Enhancing serum	Усиливающая сыворотка
+Enter a name for the contraption	Введите название постройки
+Enter channel name	Введите название канала
+Enter contraption name	Введите название постройки
+Enter value	Введите значение
+Enter your text here	Введите текст
+Enter {0}	Открыть: {0}
+Entities	Существа
+Entities killed	Убито существ
+Entities revived	Оживлено существ
+Environment	Окружение
+Error	Ошибка
+Excalibur	Экскалибур
+Exit to the main menu.	Выйти в главное меню.
+Exotic liquid	Экзотическая жидкость
+Explosion poison	Взрывной яд
+Explosive Rounds Attachment	Модуль: разрывные пули
+Explosives	Взрывчатка
+Export game debug info	Сохранить отчёт об игре
+Exported to	Сохранено в
+Extends or retracts when activated. Faster when charged.	При активации выдвигается или втягивается. С зарядом работает быстрее.
+Extinguish	Потушить
+Extinguishes fires	Тушит огонь
+Extra shot impact particles	Больше частиц от выстрелов
+Extremely deep pit	Очень глубокая яма
+Extremely powerful and impractical handgun. Supports scoped and underbarrel attachments	Невероятно мощный и непрактичный пистолет. Можно поставить прицел и подствольный модуль
+Extremely powerful ray cannon. It's missing all the pieces except for the barrel.	Невероятно мощная пушка-излучатель. От неё остался только ствол.
+Extremely powerful thruster. It takes a while to start up and shut off, but it will eventually propel itself with immense force. The engine is relatively fragile and will explode when destroyed.	Невероятно мощный двигатель. Долго запускается и останавливается, зато потом летит с огромной силой. Довольно хрупкий и взрывается при разрушении.
+FLUSHING...	СЛИВ...
+Fahrenheit	Фаренгейт
+Failed to open file	Не удалось открыть файл
+Fan	Вентилятор
+Fancy	Красивое
+Fancy effects	Красивые эффекты
+Fast	Быстрое
+Fire	Огонь
+Fire Detector	Датчик огня
+Fire Extinguisher	Огнетушитель
+Fire lightning bolts by flicking across the screen.	Проведите по экрану, чтобы ударить молнией.
+Fire powers	Сила огня
+Firearms	Огнестрел
+Fireworks	Фейерверк
+Fixed cable	Неподвижный трос
+Flamethrower	Огнемёт
+Flare for signaling	Факел для подачи сигналов
+Flashlight	Фонарик
+Flashlight Attachment	Модуль: фонарик
+Flask	Колба
+Flat pose	Стоять ровно
+Flintlock Pistol	Кремнёвый пистолет
+Flip object	Отразить предмет
+Floodlight	Заливающий прожектор
+Floodlights	Прожекторы
+Fluorescent Lamp	Люминесцентная лампа
+Flush	Слить
+Flushed :)	Слито :)
+Fog	Туман
+Follow	Следить
+Force refresh mod list	Обновить список модов
+Forces the protection animation override	Заставить закрыться руками
+Forces the resting animation override	Заставить стоять ровно
+Forces the sitting animation override	Заставить сидеть
+Forces the stumbling animation override	Заставить шататься
+Forces the walking animation override	Заставить идти
+Fragility multiplier	Хрупкость
+Fragmentation explosive	Осколочная граната
+Framerate limit	Ограничение FPS
+Freeze	Заморозить
+Freeze Syringe	Шприц заморозки
+Freeze selected objects	Заморозить выбранное
+Freezeray	Морозный луч
+Freezes the selected objects	Заморозить выбранные предметы
+From the Steam Workshop	Из Мастерской Steam
+Fullscreen	На весь экран
+Fun	Веселье
+Fusion Bomb	Термоядерная бомба
+G1 Submachine Gun	Пистолет-пулемёт G1
+Game version mismatch. This might cause problems.	Другая версия игры. Возможны проблемы.
+Gasoline	Бензин
+Gate	Затвор
+Gear 128	Шестерня 128
+Gear 256	Шестерня 256
+Gear 32	Шестерня 32
+Gear 64	Шестерня 64
+General	Общие
+General Purpose Bomb	Авиабомба
+Generates an electromagnetic pulse. Probably destroys itself doing so. The pulse will likely disable anything electronic in a 82.39700374531835 meter radius. Really specific.	Создаёт электромагнитный импульс. Скорее всего, при этом ломается сам. Импульс отключает всю электронику в радиусе 82,39700374531835 метра. Очень точно.
+Generates electricity. More powerful than a battery, less powerful than a generator. Safe to touch.	Вырабатывает электричество. Мощнее батарейки, слабее генератора. Трогать безопасно.
+Generates incredible amounts of energy when activated	При активации вырабатывает огромное количество энергии
+Generator	Генератор
+Giant Wooden Bowl	Гигантская деревянная миска
+Giant hovering fan	Гигантский парящий вентилятор
+Giant sharp spike	Гигантский острый шип
+Glass Pane	Стекло
+Glowing tube filled with gas	Светящаяся трубка с газом
+Gore shader	Вид ран
+Goreless	Без крови
+Gorse	Горс
+Gorse Blood Flask	Колба с кровью горса
+Gorse blood	Кровь горса
+Gravity	Гравитация
+Green LED Bulb	Зелёная светодиодная лампа
+Green cathode light	Зелёная неоновая лампа
+Grenade Launcher	Гранатомёт
+Grenade that sticks to most things when armed.	После взведения прилипает почти ко всему.
+Grenade that violently launches small spikes in random directions	Граната, которая с силой разбрасывает мелкие шипы во все стороны
+Grid size set to {0} m	Шаг сетки: {0} м
+Gyroscope Stabiliser	Гироскоп
+HIGH TEMPERATURE	ВЫСОКАЯ ТЕМПЕРАТУРА
+Half of a metal wheel.	Половина металлического колеса.
+Hammer	Молот
+Hammer made to fight with	Молот для боя
+Handcannon	Ручная пушка
+Handgrenade	Ручная граната
+Handheld Tesla coil weapon. Gets more powerful the longer it is held.	Ручное оружие с катушкой Теслы. Чем дольше держать, тем мощнее.
+Handheld burst energy weapon that fires heat-seeking projectiles.	Ручное энергетическое оружие, стреляет очередями снарядов, которые наводятся на тепло.
+Handheld device that is capable of lifting objects from a great distance	Ручное устройство, которое поднимает предметы с большого расстояния
+Handheld flamethrower. Not actually a flamethrower.	Ручной огнемёт. На самом деле не огнемёт.
+Handheld freezeray gun. Emits a cooling beam.	Ручная пушка с охлаждающим лучом.
+Handheld heatray gun. Emits a heating beam.	Ручная пушка с нагревающим лучом.
+Handheld rapid firing gatling gun	Ручной скорострельный пулемёт Гатлинга
+Handheld rocket launcher. Launches explosive rockets as powerful as a grenade	Ручная ракетница. Её ракеты взрываются как граната
+Handheld seeking missile launcher. Launches a missile that follows the target. Locking is audibly and visually indicated.	Ручная установка с самонаведением. Выпускает ракету, которая летит за целью. О захвате цели сообщают звук и картинка.
+Handheld short-ranged healing juice dispenser. Unlike <b>life serum</b>, healing juice does not mend blunt damage wounds or bullet wounds.	Ручной распылитель лечебного сока с малой дальностью. В отличие от <b>сыворотки жизни</b>, не лечит ушибы и пулевые раны.
+Handheld short-ranged rigidity juice dispenser. Unlike <b>freeze poison</b>, rigidity juice does not spread through blood, and instead turns a portion of the skin rigid and blue.	Ручной распылитель сока оцепенения с малой дальностью. В отличие от <b>яда заморозки</b>, не расходится по крови, а делает часть кожи твёрдой и синей.
+Heals nearly anything	Лечит почти всё
+Heart Monitor	Кардиомонитор
+Heat pipe	Тепловая трубка
+Heat will travel through the air when this is enabled.	Если включено, тепло идёт по воздуху.
+Heating Element	Нагревательный элемент
+Heatray	Тепловой луч
+Heats up to a configurable target temperature from 0 to 1000 degrees Celcius.	Нагревается до заданной температуры от 0 до 1000 градусов Цельсия.
+Heavy anchor designed to sink	Тяжёлый якорь, созданный, чтобы тонуть
+Hide beam	Скрыть луч
+High capacity (25 L) liquid canister. This container is buoyant unless filled with a liquid.	Большая канистра на 25 л. Плавает, пока не заполнена жидкостью.
+Highly accurate blaster rifle that launches high speed bolts	Очень точная бластерная винтовка с быстрыми зарядами
+Highpass cutoff. Ambient audio will not play any audio below this frequency. This is useful if you suffer from crackling audio issues. 90 Hz is the default and recommended value here.	Фоновые звуки ниже этой частоты не играют. Помогает, если звук трещит. По умолчанию и лучше всего 90 Гц.
+Hold <b>Mouse2</b> and drag\n<size=30> or <b>LeftArrow RightArrow UpArrow DownArrow</b> </size>\n\n<size=40>to move the camera around</size>	Зажмите <b>Mouse2</b> и тяните\n<size=30> или <b>LeftArrow RightArrow UpArrow DownArrow</b> </size>\n\n<size=40>чтобы двигать камеру</size>
+Hold one of the pads on the upper chest and activate. The heart will be restarted. This can be used to revive people during a short period after their death. This does not heal wounds.	Приложите электрод к верхней части груди и активируйте. Сердце снова запустится. Так можно оживить человека вскоре после смерти. Раны не лечит.
+Holographic Display	Голографический экран
+Hover Thruster	Двигатель парения
+Hovercar	Летающая машина
+Hovering highlights have been disabled	Подсветка предметов выключена
+Hovering highlights have been enabled	Подсветка предметов включена
+How often should the thermal vision be updated?	Как часто обновляется картинка тепловизора.
+Human	Человек
+Human blood	Человеческая кровь
+Humongous	Громадная
+Hybrid	Смешанная
+I-Beam	Двутавровая балка
+IDLE	ПОКОЙ
+INACTIVE	ВЫКЛЮЧЕН
+INITIALISING...	ЗАПУСК...
+Identical to the big one apart from the size and weight	Такая же, как большая, только меньше и легче
+Identifies liquids. Fill it with any mixture (maximum of 2.5 L) and activate.	Определяет жидкости. Залейте любую смесь (не больше 2,5 л) и активируйте.
+If disabled, heat can only be transferred through heat pipes and direct contact.	Если выключено, тепло передают только тепловые трубки и касание.
+Ignite	Поджечь
+Ignite selected objects	Поджечь выбранное
+Ignites the selected objects.	Поджечь выбранные предметы.
+Immobility Field	Поле неподвижности
+Immortality serum	Сыворотка бессмертия
+Inactive	Выключено
+Incendiary Rounds Attachment	Модуль: зажигательные пули
+Increase cooling	Больше охлаждения
+Increases limb integrity, slows bleeding, and tries to revert decomposition.	Укрепляет конечности, замедляет кровотечение и пытается обратить разложение.
+Increment angle snap	Увеличить шаг угла
+Increment bell note	На ноту выше
+Increment grid size	Увеличить шаг сетки
+Increment layer	Повысить слой
+Increment order	Повысить порядок
+Indestructible cable that restricts positions and rotation on both objects	Неразрушимый трос, который держит положение и поворот обоих предметов
+Indestructible loose cable.	Неразрушимый свободный трос.
+Indestructible metal spring	Неразрушимая металлическая пружина
+Indestructible rigid connection.	Неразрушимое жёсткое соединение.
+Indestructible, stiff metal spring	Неразрушимая тугая металлическая пружина
+Industrial Generator	Промышленный генератор
+Industrial Gyrostabiliser	Промышленный гироскоп
+Industrial Piston	Промышленный поршень
+Industrial hinged spot light	Промышленный прожектор на шарнире
+Inert liquid	Инертная жидкость
+Inert pink liquid	Инертная розовая жидкость
+Information	Информация
+Infrared Thermometer	Инфракрасный термометр
+Inspect	Осмотреть
+Inspect this limb	Осмотреть конечность
+Instant death poison	Яд мгновенной смерти
+Insulator	Изолятор
+Invalid decimal input	Нужно ввести число
+Invalid decimal input for winch limit!	Нужно ввести число!
+Invisible tools	Скрыть провода
+Ion Cannon	Ионная пушка
+Ion Thruster	Ионный двигатель
+It glows blue	Светится синим
+It glows green	Светится зелёным
+It glows purple	Светится фиолетовым
+It glows red	Светится красным
+It glows white	Светится белым
+It glows yellow	Светится жёлтым
+It is a ramp.	Это рампа.
+It propels itself. Somehow, this toy is more like a thruster than a fan. Unlike fans, propellers don't vibrate or push other objects away.	Толкает сам себя. Почему-то эта игрушка больше похожа на двигатель, чем на вентилятор. В отличие от вентиляторов, не вибрирует и не сдувает предметы.
+It rotates with a customisable speed. Reverses when activated with a <color=#FF4444>red signal<color=#FFFFFF>, otherwise it toggles activation state. Gets more torque when powered, the speed remains the same.	Вращается, скорость можно менять. <color=#FF4444>Красный сигнал<color=#FFFFFF> меняет направление, любой другой включает и выключает. С питанием вращает сильнее, но с той же скоростью.
+It's a ball specifically designed for bowling. How thoughtful.	Шар, созданный специально для боулинга. Как заботливо.
+It's a hovercraft	Машина на воздушной подушке
+It's a torch but that name is already used by the other torch.	Ручной фонарь. Факел тоже светит, но это другой предмет.
+It's cold and slippery	Холодно и скользко
+It's filled with mysterious gas that's lighter than whatever gas fills this room.	Наполнен загадочным газом, который легче газа в этой комнате.
+It's just a metal circle	Просто металлический круг
+It's one of those red barrels that explode.	Одна из тех самых красных бочек, которые взрываются.
+Items spawned	Создано предметов
+Jet Engine	Реактивный двигатель
+Joint lock poison	Яд заморозки
+Jukebox	Музыкальный автомат
+Just a normal wheel.	Обычное колесо.
+Kelvin	Кельвин
+Key Trigger	Клавишный триггер
+Key trigger	Клавишный триггер
+Kills living beings instantly	Мгновенно убивает живых существ
+Knife	Нож
+Knockout Syringe	Шприц-нокаут
+Knockout poison	Яд-нокаут
+LED Bulb	Светодиодная лампа
+LIQUID CONTENTS	СОСТАВ ЖИДКОСТИ
+LOW TEMPERATURE	НИЗКАЯ ТЕМПЕРАТУРА
+Lagbox	Задержка сигнала
+Lance	Пика
+Landmine	Противопехотная мина
+Large Bush	Большой куст
+Large map with two coasts and a body of lava	Большая карта с двумя берегами и лавой между ними
+Large map with two coasts and a body of water	Большая карта с двумя берегами и водой между ними
+Large open rectangular space	Большая открытая комната
+Large space with a tall tower in the middle	Большое пространство с высокой башней посередине
+Large wooden pole.	Большой деревянный шест.
+Laser Attachment	Модуль: лазер
+Laser Pointer	Лазерная указка
+Laser Receiver	Приёмник лазера
+Laser sentry turret	Лазерная турель
+Launch Platform	Пусковая платформа
+Launches a powerful shockwave from its emitter. Any object in front of it receives a force directly proportional to its own mass. In short: heavy objects get pushed harder.	Выпускает мощную ударную волну. Сила толчка зависит от массы предмета: чем он тяжелее, тем сильнее его толкает.
+Launches an energy packet capable of immobilising humans. It kind of looks like a megaphone.	Выпускает заряд энергии, который обездвиживает людей. Немного похож на мегафон.
+Launches crystals	Стреляет кристаллами
+Launches objects placed on it in the air	Подбрасывает в воздух предметы, стоящие на ней
+Lava	Лава
+Leave the playground	Выйти из игры
+Left Mouse	Левая кнопка мыши
+Legacy	Старый
+Life Detector	Датчик жизни
+Life Syringe	Шприц жизни
+Life serum	Сыворотка жизни
+Lift	Подъём
+Lift everything around you with infinite force	Поднимает всё вокруг с бесконечной силой
+Light Machine Gun	Ручной пулемёт
+Light wooden stick	Лёгкая деревянная палка
+Lightbulb	Лампочка
+Lighting	Освещение
+Lightning	Молния
+Lightning chance	Частота молний
+Like a normal explosive but pink	Как обычная взрывчатка, только розовая
+Limb crushing	Раздавливание
+Limb crushing sensitivity	Сила для раздавливания
+Limbs with enough flesh on them may eject chunky particles when shot.	При попадании из тела могут вылетать кусочки плоти.
+Liquid Canister	Канистра для жидкости
+Liquid Duplicator	Дубликатор жидкости
+Liquid Level Detector	Датчик уровня жидкости
+Liquid Outlet	Слив жидкости
+Liquid Pressuriser	Насос для жидкости
+Liquid Valve	Кран для жидкости
+Liquid centrifuge. This device will remove the lowest concentration liquids from its container. The lights on the left indicate the amount of distinct liquids inside. When only the bottom light is lit, no more filtering will take place.	Центрифуга для жидкостей. Убирает те жидкости, которых меньше всего. Лампочки слева показывают, сколько разных жидкостей внутри. Когда горит только нижняя, фильтровать больше нечего.
+Liquid chemicals and other items related to chemistry	Жидкости и всё, что связано с химией
+Liquid conduit	Провод для крови
+Liquidentifier	Анализатор жидкостей
+Load settings	Загрузить
+Loading Workshop items	Загрузка из Мастерской
+Loading maps	Загрузка карт
+Loading mod	Загрузка мода
+Loading mods	Загрузка модов
+Local	Моё
+Local file	Сохранена у вас
+Local space transformation	Менять размер по осям предмета
+Locks a creature's joints	Блокирует суставы существа
+Log debug messages	Показывать отладку
+Lower control rods	Опустить стержни
+MODE	РЕЖИМ
+Machine	Механизм
+Machine Blaster	Автоматический бластер
+Machine Gun	Пулемёт
+Machine that can extend or retract its cable. Activate to switch direction. Power to move. When powered by a <color=#FF4444>red activation signal<color=#FFFFFF>, it toggles an internal battery.	Механизм, который выпускает и сматывает трос. Активация меняет направление, питание приводит в движение. <color=#FF4444>Красный сигнал активации<color=#FFFFFF> включает и выключает встроенную батарею.
+Machinery	Механизмы
+Machines that do stuff	Машины, которые что-то делают
+Magnum Revolver	Револьвер «Магнум»
+Main	Главная
+Make destructible	Сделать разрушаемым
+Make indestructible	Сделать неразрушимым
+Make invisible	Сделать невидимым
+Make the camera track this object	Камера будет следить за предметом
+Make visible	Сделать видимым
+Make weightless	Сделать невесомым
+Makes living beings more durable. Might cause immortality.	Делает живых существ прочнее. Может вызвать бессмертие.
+Map Editor	Редактор карт
+Map Selection	Выбор карты
+Map properties	Свойства карты
+Mass	Масса
+Mass agent	Средство массы
+Master	Общая громкость
+Maximum power	Наибольшая энергия
+Mechanical belt	Приводной ремень
+Melee	Ближний бой
+Melodic bell! Set the bell note via the context menu.	Мелодичный колокол! Ноту можно выбрать в контекстном меню.
+Mend bone	Срастить кость
+Mend or break bone	Срастить или сломать кость
+Mending Syringe	Шприц восстановления
+Mending serum	Сыворотка восстановления
+Metal Cube	Металлический куб
+Metal Detector	Датчик металла
+Metal Pole	Металлический столб
+Metal Pyramid	Металлическая пирамида
+Metal Semicircle	Металлический полукруг
+Metal Wheel	Металлическое колесо
+Metal rod	Металлический прут
+Metal triangle. I <b>know</b> it says pyramid.	Металлический треугольник. Я <b>знаю</b>, что написано «пирамида».
+Metronome	Метроном
+Middle Mouse	Средняя кнопка мыши
+Mini Thruster	Мини-двигатель
+Minigun	Миниган
+Minimum distance from {0}m to {1}m	Наименьшее расстояние от {0} до {1} м
+Mirror	Зеркало
+Mirrorising agent	Зеркальное средство
+Misc.	Разное
+Missile Launcher	Самонаводящаяся ракетница
+Mixture	Смесь
+Modded	Из модов
+Modding your game may cause bugs, loss of performance, and other issues. You install and use mods at your own risk.	Моды могут вызывать ошибки, тормоза и другие проблемы. Вы ставите и используете моды на свой риск.
+Modern	Новые
+Modify the final exposure value. Default is 100%	Яркость картинки. По умолчанию 100%
+Mods	Моды
+Monitors heart rate of living beings. Connect the monitor to a limb using a blood vessel wire.	Показывает пульс живых существ. Подключается к конечности проводом для крови.
+Motion Detector	Датчик движения
+Motorised Wheel	Колесо с мотором
+Motorised hinge that rotates from 0 degrees to a customisable target angle. The device is relatively heavy and becomes more powerful when powered.	Моторный шарнир, который поворачивается от 0 градусов до заданного угла. Устройство довольно тяжёлое, с питанием становится мощнее.
+Move camera down	Камера вниз
+Move camera left	Камера влево
+Move camera right	Камера вправо
+Move camera up	Камера вверх
+Move layer down	На слой ниже
+Move layer up	На слой выше
+Move one layer down	На слой ниже
+Move one layer up	На слой выше
+Muscle poison	Мышечный яд
+Mute	Выключить звук
+Naval Mine	Морская мина
+Next texture	Следующая раскраска
+Next track	Следующая песня
+Nitroglycerine	Нитроглицерин
+Nitroglycerine Flask	Колба с нитроглицерином
+No	Нет
+No blood or obvious gore will be rendered when this is enabled.	Если включено, крови и жестоких подробностей не видно.
+No file selected	Файл не выбран
+No mod selected	Мод не выбран
+No mods found	Моды не найдены
+No mods required	Моды не нужны
+Nobody is sure what this syringe contains. Its effects appear inconsistent and unique to each container. It is pink.	Никто точно не знает, что внутри. Действует каждый раз по-разному, и у каждого шприца свой эффект. Он розовый.
+Normal Sized Gun	Пистолет нормального размера
+Now playing {0}	Сейчас играет {0}
+Nuclear explosions caused	Устроено ядерных взрывов
+Numbing poison	Яд онемения
+OFFLINE	ОСТАНОВЛЕН
+OK	ОК
+ONLINE	РАБОТАЕТ
+OXygen	Кислород
+Objects will only collide with the walls	Предметы будут сталкиваться только со стенами
+Objects will retain a fraction of their mass, and completely ignore gravity	Предметы сохранят малую часть массы, а гравитация перестанет на них действовать
+Objects you saved on disk	Постройки, которые вы сохранили на диск
+Off	Выкл
+Office Chair	Офисное кресло
+Office Computer	Офисный компьютер
+Office Keyboard	Офисная клавиатура
+Office Monitor	Офисный монитор
+Office Table	Офисный стол
+Oil	Масло
+Oil Flask	Колба с маслом
+Okay	Хорошо
+Old Car	Старая машина
+Old Mini Thruster	Старый мини-двигатель
+Old Tank	Старый танк
+Old Thruster	Старый двигатель
+Old Thrusterbed	Старая реактивная платформа
+Old filament light bulb	Старая лампа накаливания
+One of those old torches. Prevents mobs from spawning.	Старый добрый факел. Не даёт появляться мобам.
+Open "Mods" folder in Explorer	Открыть папку "Mods"
+Open documentation in browser	Открыть документацию в браузере
+Open file	Открыть файл
+Open in Explorer	Открыть папку
+Open in Workshop	Открыть в Мастерской
+Open source libraries	Открытые библиотеки
+Open the menu	Открыть меню
+Open-source licenses	Лицензии открытого кода
+Opens the pause menu	Открыть меню паузы
+Options menu.	Меню настроек.
+Organic or artificial beings	Живые и искусственные создания
+Osteomorphosis agent	Средство остеоморфоза
+Outdated	Устарела
+Oxygen	Кислород
+PAUSED	ПАУЗА
+POWER OUTPUT: {0}	МОЩНОСТЬ: {0}
+PULL	ВТЯГИВАТЬ
+PUSH	ВЫТАЛКИВАТЬ
+Pain	Боль
+Painkiller	Обезболивающее
+Painkiller Syringe	Шприц с обезболивающим
+Pan	Двигать камеру
+Particle Projector	Проектор частиц
+Passenger car	Легковой автомобиль
+Paste	Вставить
+Pasted {0} objects	Вставлено предметов: {0}
+Pastes the copied objects.	Вставить скопированные предметы.
+Pause menu / back	Меню паузы / назад
+Paused	Пауза
+Petrol	Бензин
+Phase link	Фазовая связь
+Physics Gun	Гравипушка
+Physics iteration count	Точность физики
+Pick a colour	Выберите цвет
+Pick a file from your computer	Выбрать файл на компьютере
+Pick a new map	Выбрать другую карту
+Pick audio	Выбрать звук
+Pin	Штифт
+Pine Tree	Сосна
+Pink Explosive	Розовая взрывчатка
+Pink Syringe	Розовый шприц
+Pins objects to the background or to other objects.  Allows rotation.	Прикрепляет предметы к фону или друг к другу. Вращаться они могут.
+Pistol	Пистолет
+Piston	Поршень
+Plank	Доска
+Plastic Barrel	Пластиковая бочка
+Plastic Explosive	Пластичная взрывчатка
+Plate	Тарелка
+Play	Играть
+Player statistics regarding the game	Статистика игрока
+Pointer	Указатель
+Portable atomising weapon. Fires a miniscule projectile that, when embedded into the object, attempts to break down the surrounding molecular structure. Works best against soft objects.	Переносное распыляющее оружие. Выпускает крошечный снаряд, который застревает в предмете и разрушает вещество вокруг. Лучше всего действует на мягкое.
+Power Gauge	Измеритель мощности
+Power Hammer	Силовой молот
+Powerful laser cannon. It's missing all the pieces except for the barrel.	Мощная лазерная пушка. От неё остался только ствол.
+Powerful semi-automatic rifle. Supports scoped and underbarrel attachments	Мощная полуавтоматическая винтовка. Можно поставить прицел и подствольный модуль
+Powers	Силы
+Practically a shower head. It accepts all liquids and dispenses them out of the bottom immediately.	По сути, душевая лейка. Принимает любые жидкости и сразу выливает их снизу.
+Press any button...	Нажмите любую кнопку...
+Press {0}	Нажмите {0}
+Press {0} to {1}	Нажмите {0}: {1}
+Pressure Valve	Клапан давления
+Pressurise	Повысить давление
+Pressurise the connected container	Повысить давление в подключённой ёмкости
+Pressurises or depressurises a liquid container. Push mode pushes liquids out. Pull mode pulls liquids in. It cannot store liquid. You connect the device to a liquid container using a blood vessel wire.	Повышает или понижает давление в ёмкости. Один режим выталкивает жидкость, другой втягивает. Сам жидкость не хранит. Подключается к ёмкости проводом для крови.
+Previous texture	Предыдущая раскраска
+Previous track	Предыдущая песня
+Primitive pistol. Not very accurate, not very practical, and very loud. Supports scoped and underbarrel attachments.	Примитивный пистолет. Не очень точный, не очень удобный и очень громкий. Можно поставить прицел и подствольный модуль.
+Primitive wall made of "natural" stone. Does not provide much structural integrity, safety, or insulation.	Примитивная стена из «натурального» камня. Не особо прочная, не особо безопасная и плохо держит тепло.
+Probably the worst thing to step on.	Пожалуй, худшее, на что можно наступить.
+Problem description	Описание проблемы
+Procedural fragments	Разлетающиеся куски
+Projects purely visual particles into the world. The device can emit smoke, fire, and electricity.	Создаёт частицы только для красоты. Умеет дым, огонь и электричество.
+Propagates a signal on the blue channel	Передаёт сигнал по синему каналу
+Propagates a signal on the red channel	Передаёт сигнал по красному каналу
+Propagates an activation trigger from one object to another. Direction in which you link the cables is relevant. Signal is on the green (main) channel.	Передаёт сигнал активации от одного предмета к другому. Важно, в какую сторону вы его тянете. Работает на зелёном (основном) канале.
+Propagation wire	Провод активации
+Propeller	Пропеллер
+Properties	Свойства
+Public transport bus	Городской автобус
+Publish	Опубликовать
+Publish to the Steam Workshop	Опубликовать в Мастерской Steam
+Pull	Притяжение
+Pulse Drum	Импульсный барабан
+Pumpkin	Тыква
+Purple cathode light	Фиолетовая неоновая лампа
+Push	Отталкивание
+Pyrokinesis	Пирокинез
+REACTOR IS CRITICAL	РЕАКТОР РАБОТАЕТ РОВНО
+REACTOR IS SUBCRITICAL	РЕАКТОР ЗАТУХАЕТ
+REACTOR IS SUPERCRITICAL	РЕАКТОР РАЗГОНЯЕТСЯ
+RG Signal Converter	Преобразователь сигнала К-З
+Radio	Рация
+Railgun	Рельсотрон
+Rain	Дождь
+Raise control rods	Поднять стержни
+Ramp	Рампа
+Rapid firing cannon	Скорострельная пушка
+Rapid firing submachine gun. Supports scoped and underbarrel attachments	Скорострельный пистолет-пулемёт. Можно поставить прицел и подствольный модуль
+Reactor A5	Реактор A5
+Realistic	Реализм
+Reanimation agent	Средство реанимации
+Recompile	Собрать заново
+Reconstructor	Восстановитель
+Red Barrel	Красная бочка
+Red LED Bulb	Красная светодиодная лампа
+Red cathode light	Красная неоновая лампа
+Red propagation wire	Красный провод активации
+Reflects light	Отражает свет
+Regeneration serum	Сыворотка регенерации
+Regular gate. It lets signals through when its power level is above the set threshold.	Обычный затвор. Пропускает сигналы, когда его уровень энергии выше заданного порога.
+Regular table	Обычный стол
+Relatively large bush.	Сравнительно большой куст.
+Relatively small bush.	Сравнительно маленький куст.
+Relieves pain. Can be dangerous in high doses.	Снимает боль. В больших дозах опасен.
+Remove everything in the map and start over. Map properties are untouched.	Удалить всё с карты и начать сначала. Свойства карты останутся.
+Remove this contraption from the list	Убрать постройку из списка
+Render scale	Масштаб картинки
+Repair	Починить
+Repair broken machinery	Починить сломанный механизм
+Repair engine	Починить двигатель
+Repair holes	Заделать дыры
+Repair or break the engine	Починить или сломать двигатель
+Repairs holes in liquid container	Заделать дыры в ёмкости
+Repulse everything in a small radius around you.	Отталкивает всё в небольшом радиусе вокруг курсора.
+Required mods:	Нужные моды:
+Reset	Сбросить
+Reset record speed	Сбросить рекорд
+Reset the maximum recorded speed	Сбросить наибольшую скорость
+Resets and restarts the map.	Начать карту заново.
+Resets the animation to be controlled by the algorithm again	Движениями снова управляет игра
+Resistor	Резистор
+Resizable Housing	Растягиваемый корпус
+Resize	Размер
+Resize object(s)	Изменить размер
+Resize selected objects	Изменить размер выбранного
+Restore weight	Вернуть вес
+Resumes the game	Вернуться в игру
+Return to the toybox menu	Вернуться в главное меню
+Reverse gear	Задний ход
+Reverse rotor	Сменить направление
+Reverse vehicle	Сменить направление
+Reverses the polarity of the magnet	Сменить полярность магнита
+Revolver	Револьвер
+Rifle	Винтовка
+Right Mouse	Правая кнопка мыши
+Rigid cable	Жёсткий трос
+Rigidifier	Оцепенитель
+Rocket Launcher	Ракетница
+Rod	Прут
+Rope	Верёвка
+Rotate left	Повернуть влево
+Rotate right	Повернуть вправо
+Rotor	Ротор
+SCANNING...	АНАЛИЗ...
+STAND BY	ГОТОВ
+SUSPICIOUS	ПОДОЗРИТЕЛЬНЫЙ
+Save	Сохранить
+Save map	Сохранить карту
+Save settings	Сохранить
+Save the map	Сохранить карту
+Save to disk	Сохранить на диск
+Saves the selected objects as one, to be loaded later	Сохранить выбранные предметы как одну постройку, чтобы создать её позже
+Scherbenwerfer	Шербенверфер
+Scope Attachment	Модуль: прицел
+Screenshake intensity	Тряска экрана
+Sea	Море
+Select a chamber	Выберите карту
+Select anyway	Всё равно выбрать
+Select multiple	Выбрать несколько
+Selection mode	Как выбирать предмет
+Selection target temperature	Температура выбранного
+Send to back	На задний план
+Sends activation signals if the amount of liquid it contains is above a certain threshold	Подаёт сигнал активации, если жидкости внутри больше заданного порога
+Sends an activation signal on impact	Подаёт сигнал активации при ударе
+Sends an activation signal when the set key is pressed or released, depending on configuration. May interfere with user set bindings.	Подаёт сигнал активации, когда нажата или отпущена выбранная клавиша (зависит от настройки). Может мешать вашим назначенным клавишам.
+Sentry Turret	Турель
+Servo	Сервопривод
+Set angle	Задать угол
+Set animation frequency	Частота мигания
+Set animation phase	Фаза мигания
+Set bell note	Выбрать ноту
+Set blade colour	Цвет клинка
+Set buzzer loudness	Громкость динамика
+Set colour for selected lights	Цвет выбранных ламп
+Set counter signal value	При каком значении подать сигнал
+Set description	Описание
+Set detector range	Дальность датчика
+Set detector range in meters	Дальность датчика в метрах
+Set detector threshold	Порог датчика
+Set exact rotation	Задать точный поворот
+Set gate threshold	Порог затвора
+Set hover height	Высота парения
+Set hover height in meters	Высота парения в метрах
+Set key trigger description	Описание клавишного триггера
+Set lagbox delay	Задержка
+Set lagbox delay in seconds	Задержка в секундах
+Set laser colour	Цвет лазера
+Set light to {0!}	Лампа: {0}
+Set loudness	Громкость
+Set lower limit	Нижний предел
+Set lower winch limit	Наименьшая длина троса
+Set maximum power level	Наибольшая энергия
+Set metronome rate	Частота метронома
+Set metronome rate in Hz	Частота метронома в Гц
+Set object temperature	Задать температуру предмета
+Set phase	Фаза
+Set pointer speed	Скорость указателя
+Set pointer speed from 0 to 10	Скорость от 0 до 10
+Set range	Дальность
+Set rotor speed	Скорость ротора
+Set servo speed	Скорость сервопривода
+Set servo speed from 0 to 10	Скорость от 0 до 10
+Set servo target angle	Угол сервопривода
+Set signal value	Значение сигнала
+Set speed	Скорость
+Set stick distance	Дальность сцепки
+Set syringe to idle mode	Шприц ничего не будет делать
+Set syringe to pull mode	Шприц будет втягивать жидкость
+Set syringe to push mode	Шприц будет выталкивать жидкость
+Set tank to drain mode	Бак будет сливать жидкость
+Set tank to idle mode	Бак ничего не будет делать
+Set tank to pull mode	Бак будет втягивать жидкость
+Set tank to push mode	Бак будет выталкивать жидкость
+Set target temperature	Задать температуру
+Set temperature	Задать температуру
+Set the detector liquid threshold	При каком уровне жидкости сработает датчик
+Set the distance the coupler can stick to objects	На каком расстоянии сцепка цепляется к предметам
+Set the gate maximum power	Наибольшая энергия затвора
+Set the gate threshold	Порог затвора
+Set the lower translation limit for the winch	Наименьшая длина троса
+Set the speed of the pointer	Скорость поворота указателя
+Set the speed of the rotor	Скорость вращения ротора
+Set the speed of the servo	Скорость сервопривода
+Set the target angle of the servo	До какого угла поворачиваться
+Set the upper translation limit for the winch	Наибольшая длина троса
+Set threshold	Порог
+Set timed gate duration	Время таймера
+Set timed gate duration in seconds	Время таймера в секундах
+Set tint for selected objects	Цвет выбранных предметов
+Set to attract	Притягивать
+Set to drain	Сливать
+Set to idle	Покой
+Set to pull	Втягивать
+Set to push	Выталкивать
+Set to repulse	Отталкивать
+Set to {0}	Сменить на {0}
+Set upper limit	Верхний предел
+Set upper winch limit	Наибольшая длина троса
+Set value at which to reset the counter and emit a signal	При каком значении сбросить счётчик и подать сигнал
+Set winch lower limit	Наименьшая длина троса
+Set winch upper limit	Наибольшая длина троса
+Settings	Настройки
+Sharp crystal shard	Острый осколок кристалла
+Sharp spear	Острое копьё
+Sharp stick.	Острая палка.
+Shock	Шок
+Shock Detector	Датчик удара
+Shoot	Стрелять
+Shotgun	Дробовик
+Should the floodlights be turned on?	Включены ли прожекторы?
+Show beam	Показать луч
+Show framerate	Показывать FPS
+Show hovering highlights	Подсветка предметов
+Show in Explorer	Показать в папке
+Show or hide the detector beam	Показать или скрыть луч датчика
+Signal Flare	Сигнальный факел
+Signal Light	Сигнальная лампочка
+Simple airfoil	Простое крыло
+Simple handheld rocket launcher. Launched rockets are faster and less powerful than those of the standard rocket launcher.	Простая ручная ракетница. Ракеты летят быстрее, но взрываются слабее, чем у обычной.
+Simplified background tiles	Простой фон
+Single trigger	Одиночный сигнал
+Single trigger gate	Одиночный сигнал
+Single trigger receiver	Одиночный сигнал
+Siren	Сирена
+Sit	Сидеть
+Sit down	Присаживайтесь
+Slanted	Наклонная
+Slider	Ползун
+Slow motion disabled	Замедление выключено
+Slow motion enabled	Замедление включено
+Slow motion speed modifier	Скорость в замедлении
+Slowly heal injuries	Раны заживают сами
+Small	Маленькая
+Small Boulder	Маленький валун
+Small Bush	Маленький куст
+Small Button	Маленькая кнопка
+Small I-Beam	Малая двутавровая балка
+Small knife	Небольшой нож
+Small metal beam	Маленькая металлическая балка
+Small nuclear explosive. Burns and destroys everything in a 750m radius.	Небольшой ядерный заряд. Сжигает и уничтожает всё в радиусе 750 м.
+Small plastic-framed handgun. Supports scoped and underbarrel attachments	Небольшой пистолет с пластиковой рамкой. Можно поставить прицел и подствольный модуль
+Small thruster. Weaker and lighter than the bigger ones.	Маленький двигатель. Слабее и легче больших.
+Smoke	Дым
+Snap	Привязка
+Snap grid size	Шаг сетки
+Snap to center of mass	Привязка к центру массы
+Sniper Rifle	Снайперская винтовка
+Snow	Снег
+Soap	Мыло
+Soft plastic barrel	Мягкая пластиковая бочка
+Solid	горит ровно
+Some mods caused a {0#}ms freeze!	Из-за некоторых модов игра зависла на {0} мс!
+Somehow functional 120mm cannon. It's missing all the pieces except for the barrel.	Каким-то чудом рабочая пушка 120 мм. От неё остался только ствол.
+Somehow functional 30mm HEAT cannon. It's missing all the pieces except for the barrel.	Каким-то чудом рабочая кумулятивная пушка 30 мм. От неё остался только ствол.
+Something happened. Please show this message to the developer:	Что-то случилось. Покажите это сообщение разработчику игры:
+Something resembling a pine tree.	Что-то похожее на сосну.
+Sound effects	Звуки
+Soviet Submachine Gun	Советский пистолет-пулемёт
+Soviet submachine gun with a high rate of fire. Supports scoped and underbarrel attachments	Советский пистолет-пулемёт с высокой скорострельностью. Можно поставить прицел и подствольный модуль
+Spawn left facing	Создать, лицом влево
+Spawn right facing	Создать, лицом вправо
+Spear	Копьё
+Speed unit	Единица скорости
+Speed up rotation / uniform resizing / multiselect	Быстрый поворот / ровный размер / выбор нескольких
+Speedometer	Спидометр
+Spike	Шип
+Spike Grenade	Шипастая граната
+Spike Rifle	Шипомёт
+Spot Light	Прожектор
+Spring	Пружина
+Stats	Статистика
+Steam is not initialised	Steam не запущен
+Steel binding	Стальное крепление
+Steps to reproduce	Как повторить
+Stick	Палка
+Sticky Grenade	Липкая граната
+Stielhandgranate	Штильхандгранате
+Stone Brick	Каменный кирпич
+Stone Brick Wall	Стена из каменного кирпича
+Stop affecting pressure	Не менять давление
+Stop animation on damage	Сбрасывать позу при уроне
+Stop driving	Не управлять
+Stop editing layer	Закончить
+Stop resizing	Закончить
+Stops bleeding, first of all, but it's also a pretty stretchy wire.	Прежде всего останавливает кровь, но ещё это отлично тянущийся трос.
+Stormbaan	Стормбан
+Strong spring	Сильная пружина
+Structural Pillar	Опорная колонна
+Stumble	Шататься
+Stunner	Станнер
+Submachine Gun	Пистолет-пулемёт
+Submit	Отправить
+Substructure	Подземелье
+Switch to 4th tool	4-й инструмент
+Switch to 5th tool	5-й инструмент
+Switch to 6th tool	6-й инструмент
+Switch to 7th tool	7-й инструмент
+Switch to 8th tool	8-й инструмент
+Switch to 9th tool	9-й инструмент
+Switch to first tool	Первый инструмент
+Switch to second tool	Второй инструмент
+Switch to third tool	Третий инструмент
+Switches to the next texture	Включить следующую раскраску
+Switches to the previous texture	Включить предыдущую раскраску
+Sword	Меч
+TEMPERATURE: {0}	ТЕМПЕРАТУРА: {0}
+Tall Tree	Высокое дерево
+Tall, relatively lightweight concrete slab. It is brittle, but its weight makes useful for buildings.	Высокая, сравнительно лёгкая бетонная плита. Хрупкая, но благодаря весу подходит для построек.
+Tank	Танк
+Target delay in seconds from {0}s to {1}s	Задержка от {0} до {1} с
+Target distance in meters from {0} m to {1} m	Расстояние от {0} до {1} м
+Target duration in seconds from {0}s to {1}s	Время от {0} до {1} с
+Target height in meters from {0} m to {1} km	Высота от {0} м до {1} км
+Target rate in Hertz from {0} Hz to {1} Hz	Частота от {0} до {1} Гц
+Target speed in Hertz	Скорость в герцах
+Target temperature in {0}	Температура, {0}
+Target temperature in {0} ({1} to {2})	Температура, {0} (от {1} до {2})
+Target {0}, Current {1}	Нужна {0}, сейчас {1}
+Television	Телевизор
+Temperature unit	Единица температуры
+Tempered Glass Pane	Закалённое стекло
+Tesla Coil	Катушка Теслы
+Text Display	Текстовый экран
+Texture packs	Наборы текстур
+The angle increment used for snapping during rotation. This helps in aligning objects more precisely by snapping their rotation to the nearest multiple of this value. Default is 15 degrees	На сколько градусов за раз поворачивается предмет с привязкой. Помогает ставить их ровно. По умолчанию 15 градусов
+The distance between grid points used for translational snapping. This helps in aligning objects more precisely by snapping their position to the nearest grid point. Default is 0.25 m	Расстояние между точками сетки, к которым прилипают предметы. Помогает ставить их ровно. По умолчанию 0,25 м
+The ground is slanted	Земля под наклоном
+The higher this value is the more fragile entities become.	Чем больше значение, тем легче ранить существ.
+The lighting system makes dark areas actually dark, and makes light-emitting objects useful. Disabling lighting will make everything "full bright". Lighting has very little impact on performance.	С освещением в темноте действительно темно, а лампы полезны. Без него всё одинаково яркое. На скорость игры почти не влияет.
+The spooky food	Та самая жуткая еда
+The volume of UI elements.	Громкость звуков интерфейса.
+The volume of all items and effects in the game.	Громкость предметов и эффектов.
+The volume of the ambient hum and other background noises.	Громкость гула и других фоновых звуков.
+The volume of the entire application.	Громкость всей игры.
+There is nothing	Здесь ничего нет
+Thermal vision	Тепловизор
+Thermal vision update rate	Частота тепловизора
+Thermometer	Термометр
+Things built to go places.	То, на чём ездят и летают.
+Things that shoot a projectile somehow.	Всё, что так или иначе стреляет.
+Things to hit or stab with	Чем можно ударить или уколоть
+Things too specific or generic to be catergorised	То, что не подошло к другим категориям
+This contraption is corrupted	Эта постройка повреждена
+This contraption is incompatible with your current version	Постройка не подходит к вашей версии игры
+This contraption may play custom annoying, loud, or offensive audio.	В этой постройке могут быть громкие, неприятные или обидные звуки.
+This device can control how long it takes for activation triggers to traverse through it. Defaults to 1 second instead of the regular 0.1 seconds.	Определяет, сколько времени сигнал активации идёт через устройство. По умолчанию 1 секунда вместо обычных 0,1 секунды.
+This device emits an activation signal when it detects a laser pointer beam	Подаёт сигнал активации, когда на него попадает луч лазерной указки
+This item blocks activation signals until the timer reaches zero. The timer is activated upon... activation.\nThis should make the mech work.	Блокирует сигналы активации, пока таймер не дойдёт до нуля. Таймер запускается при... активации.\nС ним мех должен заработать.
+This item is marked as uploaded. How do you want to continue?	Эта постройка уже загружена. Что сделать?
+This machine, when connected to the upper torso, will take over the function of the heart by supplying the organism with blood pressure.	Если подключить к верхней части туловища, берёт на себя работу сердца и держит давление крови.
+This map is designed to fit your monitor, it's that small	Карта размером с ваш монитор, вот такая она маленькая
+This map is just way too large	Эта карта просто слишком большая
+This may be a version mismatch or a missing mod.	Возможно, другая версия игры или не хватает мода.
+This mod has updated.	Мод обновился.
+This puzzle requires an internet connection	Для этой загадки нужен интернет
+This setting may decrease performance when enabled. It is disabled by default.	Может замедлить игру. По умолчанию выключено.
+This small wrench can repair most machinery with a few gentle taps.	Этим маленьким ключом можно починить почти любой механизм, пару раз легонько стукнув.
+This will overwrite an existing contraption with the same name.	Постройка с таким названием уже есть. Она будет заменена.
+This will toggle relatively performance-heavy effects.	Эффекты, которые сильнее нагружают компьютер.
+Threshold as percentage	Порог в процентах
+Thruster	Двигатель
+Thrusterbed	Реактивная платформа
+Ticks at a rate of 1 Hz. Frequency can be changed in the context menu. Sends an activation signal at the same rate. Becomes unpredictable when powered.	Тикает с частотой 1 Гц. Частоту можно изменить в контекстном меню. С той же частотой подаёт сигнал активации. Если подать питание, становится непредсказуемым.
+Timed Gate	Затвор с таймером
+Tiny	Крошечная
+Tissue deconstruction agent	Средство распада тканей
+Toggle	Переключить
+Toggle between tools and powers	Инструменты или силы
+Toggle collisions	Столкновения
+Toggle cosmetic fog	Туман для красоты
+Toggle cosmetic rain	Дождь для красоты
+Toggle cosmetic snow	Снег для красоты
+Toggle detail view	Подробный вид
+Toggle frozen	Заморозить
+Toggle gate behaviour	Сменить поведение затвора
+Toggle hovering highlights	Подсветка предметов
+Toggle indestructibility	Можно ли это сломать
+Toggle invisibility	Видно предмет или нет
+Toggle key trigger behaviour	Сменить поведение триггера
+Toggle parking brakes	Включить или снять ручной тормоз
+Toggle receiver behaviour	Сменить поведение приёмника
+Toggle sidepanels	Боковые панели
+Toggle slow motion	Замедление времени
+Toggle sounds	Включить или выключить звуки
+Toggle syringe infinite	Бесконечный запас жидкости в шприце
+Toggle thermal vision	Тепловизор
+Toggle time	Пауза времени
+Toggle trigger behaviour	Сменить поведение сигнала
+Toggle trigger behaviour. Double trigger behaviour ensures one extra trigger when the key is released, in addition to it being pressed.	Сменить поведение сигнала. Двойной сигнал срабатывает и при нажатии, и при отпускании клавиши.
+Toggle user interface	Показать или скрыть интерфейс
+Toggle visibility of placed wires, cables, etc.	Показать или скрыть провода, тросы и прочее.
+Toggle whether brain damage can occur. It causes organisms to occasionally pass out, fail to stand upright, and have seizures.	Может ли повредиться мозг. Из-за этого существа теряют сознание, не могут стоять и бьются в судорогах.
+Toggle whether bullets have travel time and display tracers. This degrades performance. Off by default.	Летят ли пули с задержкой и видно ли их след. Замедляет игру. По умолчанию выключено.
+Toggle whether decals are created. Disabling decals may improve performance.	Остаются ли следы на предметах. Без них игра может работать быстрее.
+Toggle whether limbs are fully destroyable or not. When enabled, limbs will turn into red mist under extreme pressure.	Можно ли полностью уничтожить часть тела. Если включено, под огромным давлением она превращается в красный туман.
+Toggle whether selection, freezing, and wire highlights are drawn or not. Useful for recording.	Подсвечивать ли выбранные и замороженные предметы и провода. Удобно выключать для записи видео.
+Toggle whether wires block the context menu for the underlying object.	Мешают ли провода открыть меню предмета под ними.
+Toggle wire invisibility	Показать или скрыть провода
+Toggle {0!}	Включить или выключить: {0}
+Toggleable Mirror	Переключаемое зеркало
+Toggleable floodlight. Brightens up the area and looks ominous.	Прожектор, который можно включать и выключать. Освещает всё вокруг и выглядит зловеще.
+Tonemapping	Цвета
+Tool designed to easily saw through wood. It can't actually saw through wood in this game.	Инструмент, который легко пилит дерево. В этой игре дерево он не пилит.
+Tools	Инструменты
+Tooltip delay	Задержка подсказок
+Torch	Факел
+Tower	Башня
+Transfers heat	Передаёт тепло
+Transforms activation trigger signals into electricity. Basically: activation goes in, electricity goes out.	Превращает сигналы активации в электричество. Проще говоря: входит активация, выходит электричество.
+Transforms an electrical signal to an activation trigger signal. Basically: energy goes in, activation goes out.	Превращает электричество в сигнал активации. Проще говоря: входит энергия, выходит активация.
+Translation in meters	Длина в метрах
+Transmits and receives activation signals. Only communicates with other devices on the same channel	Передаёт и принимает сигналы активации. Связывается только с устройствами на том же канале
+Transparency agent	Средство прозрачности
+Trigger key	Клавиша триггера
+Triggers an activation signal when it detects anything in front of it. Range can be edited in the context menu.	Подаёт сигнал активации, когда замечает что-нибудь перед собой. Дальность меняется в контекстном меню.
+Triggers an activation signal when it detects anything metal in front of it. Range can be edited in the context menu.	Подаёт сигнал активации, когда замечает перед собой металл. Дальность меняется в контекстном меню.
+Triggers an activation signal when it detects burning objects in front of it. Range can be edited in the context menu.	Подаёт сигнал активации, когда замечает перед собой горящие предметы. Дальность меняется в контекстном меню.
+Triggers an activation signal when it detects living matter in front of it. Range can be edited in the context menu.	Подаёт сигнал активации, когда замечает перед собой живое. Дальность меняется в контекстном меню.
+Triggers an activation signal when it detects motion in front of it. Range can be edited in the context menu.	Подаёт сигнал активации, когда замечает движение перед собой. Дальность меняется в контекстном меню.
+Triggers an activation signal when it detects water in front of it. Range can be edited in the context menu.	Подаёт сигнал активации, когда замечает перед собой воду. Дальность меняется в контекстном меню.
+Triggers the selected objects	Активировать выбранные предметы
+Tritium	Тритий
+Truck	Грузовик
+Two objects attached by a ...long piston. Moves freely.	Два предмета на ...длинном поршне. Движется свободно.
+Two objects that detach when activated.	Два предмета, которые разъединяются при активации.
+UPDATE	ОБНОВИТЬ
+Ultra Strength Syringe	Шприц сверхсилы
+Ultra strength serum	Сыворотка сверхсилы
+Unable to delete	Не удалось удалить
+Undo	Отменить
+Unfollow	Не следить
+Unfreeze	Разморозить
+Unfulfilled mod requirements:	Не хватает модов:
+Unknown	Неизвестно
+Unknown reason	Причина неизвестна
+Unmute	Включить звук
+Unpaused	Пауза снята
+Update	Обновить
+Update existing	Обновить её
+Upload	Загрузить
+Upload as new	Загрузить как новую
+Upload to Steam Workshop	Загрузка в Мастерскую Steam
+User Interface	Интерфейс
+User interface	Интерфейс
+Utility	Полезное
+Valley with an extremely deep water body and a flat surface to the right. There is a tunnel that runs under it.	Долина с очень глубоким водоёмом и ровной землёй справа. Под ней проходит туннель.
+Value from {0} to {1}	Значение от {0} до {1}
+Variable resistor. Can be adjusted by pulling the lever. When the lever is to the left, it lets 0% of the energy through. When it is to the right, it lets 100% through.	Переменный резистор. Настраивается рычагом. Рычаг слева пропускает 0% энергии, справа - 100%.
+Vase	Ваза
+Vehicle	Транспорт
+Vehicles	Транспорт
+Very heavy metal hammer. Creates powerful shockwaves on impact powered by an unknown source of energy.	Очень тяжёлый металлический молот. При ударе создаёт мощную ударную волну. Откуда берётся энергия, неизвестно.
+Very large and painful gun to use. Supports scoped and underbarrel attachments	Очень большой револьвер, стрелять из него больно. Можно поставить прицел и подствольный модуль
+Very powerful beam cannon. Becomes more powerful when charged. It's missing all the pieces except for the barrel.	Очень мощная лучевая пушка. С зарядом ещё мощнее. От неё остался только ствол.
+Very powerful explosive.	Очень мощная взрывчатка.
+Vestibular poison	Вестибулярный яд
+View item info	Сведения о предмете
+View this item on the Workshop	Открыть в Мастерской
+Visual center	Видимый центр
+Void	Пустота
+Vsync	Вертикальная синхронизация
+Walk	Идти
+Water Breathing Syringe	Шприц подводного дыхания
+Water Detector	Датчик воды
+Water breathing serum	Сыворотка подводного дыхания
+Wave	плавно
+What should it say?	Что написать?
+Wheel	Колесо
+When enabled, an alert will appear when mods cause increased loading times.	Если включено, игра сообщит, что из-за модов она загружается дольше.
+When enabled, entities will reset their animation override if they are damaged. For example, a human will stop walking when shot.	Если включено, существо при уроне перестаёт делать то, что вы ему велели. Например, человек перестанет идти, если в него выстрелить.
+When enabled, humans and androids will drop objects when their arms aren't capable of holding on anymore. This is usually when they die or when their arms are shot. Default is on.	Если включено, люди и андроиды роняют предметы, когда руки больше не могут их держать. Обычно при смерти или ранении руки. По умолчанию включено.
+When enabled, supersonic bullets can make whip crack and whiz-by sounds.	Если включено, быстрые пули щёлкают и свистят, пролетая мимо.
+When enabled, things like explosions and guns can be heard reflecting and echoing in the distance. Disabling this setting makes audio processing a bit less demanding.	Если включено, взрывы и выстрелы отдаются эхом вдали. Без этого звук чуть меньше нагружает компьютер.
+White LED Bulb	Белая светодиодная лампа
+White cathode light	Белая неоновая лампа
+Winch	Лебёдка
+Window mode	Режим окна
+Windowed	В окне
+Wing	Крыло
+Wire	Провод
+Wire but it looks like a chain	Тот же трос, но выглядит как цепь
+Wires created	Создано проводов
+Wires with context menu	Меню у проводов
+With Vsync turned on, the framerate will be capped to the refresh rate of your monitor. This minimises screen tearing.	Кадров будет не больше, чем показывает монитор. Картинка меньше рвётся.
+Wooden Chair	Деревянный стул
+Wooden Pillar	Деревянная колонна
+Wooden Pole	Деревянный шест
+Wooden Table	Деревянный стол
+Wooden Wheel	Деревянное колесо
+Wooden bat made to hit things	Деревянная бита, чтобы бить по разным вещам
+Wooden binding	Деревянное крепление
+Wooden crate	Деревянный ящик
+Wooden pin	Деревянный штифт
+Wooden strut	Деревянная распорка
+Workshop	Мастерская
+World origin\n<size=80%>This is where the player spawns	Центр мира\n<size=80%>Здесь появляется игрок
+World war era German handgrenade	Немецкая граната с ручкой времён мировых войн
+Worm Staff	Посох червя
+Wounds and injuries will slowly heal on living organisms when this is enabled.	Если включено, раны живых существ медленно заживают.
+Wrench	Гаечный ключ
+Yellow cathode light	Жёлтая неоновая лампа
+Yes	Да
+Yes, forever	Да, всегда
+Your contraption will be uploaded to the workshop.\nYou might want to add some tags to make your contraption more visible to your target audience.	Постройка будет загружена в Мастерскую.\nМожно добавить теги, чтобы её было легче найти.
+Zombie Syringe	Шприц зомби
+Zoom in	Приблизить
+Zoom out	Отдалить
+Zoom scroll wheel sensitivity	Скорость колёсика
+activation link	связь активации
+audio	звук
+back	назад
+bleeding	кровотечение
+blood amount	кровь
+blood pressure	давление крови
+brain damage	повреждён мозг
+brain-dead	мозг мёртв
+broken bone	сломана кость
+by <b>{0}</b> for {1}	автор <b>{0}</b>, для {1}
+choose map	выбор карты
+controls	управление
+copper wire	медный провод
+dead	мёртв
+description	описание
+dismembered	оторвано
+electricity	электричество
+energy wire	провод энергии
+filter	поиск
+fire	огонь
+fixed cable	жёсткий трос
+ft/s	фт/с
+general	общие
+gore	кровь
+heart stopped	сердце остановилось
+heat pipe	тепловая трубка
+information	информация
+integrity	прочность
+internal bleeding	внутреннее кровотечение
+internal temp.	температура
+km/h	км/ч
+limb status	состояние
+liquid conduit	трубка для жидкости
+m/s	м/с
+map editor	редактор карт
+mechanical belt	приводной ремень
+menu	меню
+modloader\nmodloader	загрузчик\nмодов
+mods	моды
+move forward, toggle lights, etc.	ехать вперёд, включить свет и т. д.
+mph	миль/ч
+numb	онемение
+people playground\n<size=70%>\ncreated in 2019 by mestiez <color=#fff7>(zooi)</color>\nStudio Minus</size>	people playground\n<size=70%>\nсоздал в 2019 году mestiez <color=#fff7>(zooi)</color>\nStudio Minus</size>
+phase link	фазовая связь
+play	играть
+player statistics	статистика игрока
+propagation wire	провод сигнала
+punctured lungs	пробиты лёгкие
+quit	выход
+report a bug	сообщить об ошибке
+restart	заново
+resume	продолжить
+rigid wire	жёсткая сцепка
+settings	настройки
+slider cable	направляющая
+slow motion	замедление
+smoke	дым
+spring cable	пружинный трос
+steel binding	стальное крепление
+strong spring cable	прочный пружинный трос
+texture packs	наборы текстур
+time	время
+to the Workshop?	в Мастерскую?
+tools	инструменты
+user interface	интерфейс
+using Unity <b>{0}</b>	на Unity <b>{0}</b>
+version <b>{0} ({1} bit for Windows)</b>	версия <b>{0} ({1} бит для Windows)</b>
+video	видео
+visual effects	эффекты
+wood strut	деревянная распорка
+wooden binding	деревянное крепление
+{0#} FPS	{0} кадр/с
+{0#} Hz	{0} Гц
+{0#} LITER	{0} Л
+{0#} broken bone	сломано костей: {0}
+{0#} broken bones	сломано костей: {0}
+{0#} bruise	ушибы: {0}
+{0#} bruises	ушибы: {0}
+{0#} degrees	{0}°
+{0#} fps	{0} кадр/с
+{0#} ft/s	{0} фт/с
+{0#} gunshot wound	пулевые раны: {0}
+{0#} gunshot wounds	пулевые раны: {0}
+{0#} iterations	повторов: {0}
+{0#} km/h	{0} км/ч
+{0#} limbs selected	Выбрано частей тела: {0}
+{0#} m	{0} м
+{0#} m/s	{0} м/с
+{0#} mph	{0} миль/ч
+{0#} seconds	{0} с
+{0#} stab wound	ножевые раны: {0}
+{0#} stab wounds	ножевые раны: {0}
+{0#}% burnt	обгорело: {0}%
+{0#}% rotted	сгнило: {0}%
+{0#}% skin damage	повреждено кожи: {0}%
+{0} BPM	{0} уд/мин
+{0} frozen again	{0}: снова заморожено
+{0} removed	{0}: удалено
+{0} saved successfully	{0}: сохранено
+{0} saved with errors	{0}: сохранено с ошибками
+{0} selected	Выбрано: {0}
+{0} unfrozen again	{0}: снова разморожено

@@ -18,6 +18,7 @@ namespace DeSwitcher.Modes
         public static readonly Color Dim = new Color(1f, 1f, 1f, 0.42f);
         public static readonly Color Green = Hex(0x5AFF23);
         public static readonly Color Orange = Hex(0xFF9423);
+        public static readonly Color Yellow = Hex(0xFFD93B);
         public static readonly Color Red = Hex(0xFF2323);
         public static readonly Color Violet = Hex(0x8D2BFF);
         public const string DimTag = "<alpha=#6B>";
@@ -164,6 +165,12 @@ namespace DeSwitcher.Modes
 
         public static TextMeshProUGUI Push(RectTransform rt, string text, float size, Action click)
         {
+            Press(rt, click);
+            return Text(Fill(rt, "text"), text, size, Color.white, TextAlignmentOptions.Center, true);
+        }
+
+        public static void Press(RectTransform rt, Action click)
+        {
             var image = Paint(rt, Color.white);
             var button = rt.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
@@ -174,11 +181,12 @@ namespace DeSwitcher.Modes
             colors.normalColor = colors.selectedColor = Hex(0x0F0F0F);
             colors.highlightedColor = Hex(0x161616);
             colors.pressedColor = Hex(0x2D2D2D);
+            colors.fadeDuration = 0f;
+            button.colors = colors;
             colors.fadeDuration = 0.02f;
             button.colors = colors;
             button.onClick.AddListener(Blip);
             button.onClick.AddListener(() => click());
-            return Text(Fill(rt, "text"), text, size, Color.white, TextAlignmentOptions.Center, true);
         }
 
         public static void Reset(RectTransform rt, Action click)

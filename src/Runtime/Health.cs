@@ -49,14 +49,39 @@ namespace DeSwitcher.Runtime
         {
             try
             {
-                string lang = Path.Combine(homeDir, "lang.txt");
-                return File.Exists(lang) && File.ReadAllText(lang).Trim() == "ru";
+                foreach (string file in LanguageFiles(homeDir))
+                {
+                    string code = File.Exists(file) ? File.ReadAllText(file).Trim() : "";
+                    if (code == "ru" || code == "en")
+                        return code == "ru";
+                }
             }
-            catch
+            catch (Exception e)
             {
-                return false;
+                Log.Warn("Language not read: " + e.Message);
             }
+            return Application.systemLanguage == SystemLanguage.Russian;
         }
+
+        public static void SaveLanguage(string homeDir, bool ru)
+        {
+            foreach (string file in LanguageFiles(homeDir))
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(file));
+                    File.WriteAllText(file, ru ? "ru" : "en");
+                }
+                catch (Exception e)
+                {
+                    Log.Warn("Language not saved: " + e.Message);
+                }
+        }
+
+        private static string[] LanguageFiles(string homeDir) => new[]
+        {
+            Path.Combine(homeDir, "lang.txt"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "deSwitcher", "lang.txt")
+        };
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void Run(Assembly game, string homeDir) => Bootstrap.Start(game, homeDir);

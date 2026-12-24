@@ -174,8 +174,20 @@ namespace DeSwitcher.Core
         public static readonly HashSet<string> TypeEnumMethods = new HashSet<string>(StringComparer.Ordinal)
         {
             "System.Reflection.Assembly::GetTypes", "System.Reflection.Assembly::GetExportedTypes", "System.Reflection.Assembly::get_DefinedTypes",
-            "System.Reflection.Module::GetTypes", "System.Type::GetNestedTypes", "System.AppDomain::GetAssemblies"
+            "System.Reflection.Module::GetTypes", "System.Type::GetNestedTypes"
         };
+
+        public const string ListAssemblies = "System.AppDomain::GetAssemblies";
+
+        public static readonly HashSet<string> PlainAssemblyMembers = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "GetType", "GetName", "get_FullName", "op_Equality", "op_Inequality", "Equals", "GetHashCode", "ToString", "get_IsDynamic", "get_Location",
+            "GetExecutingAssembly", "GetCallingAssembly"
+        };
+
+        public static bool OpensAssembly(string typeName, string member) =>
+            typeName.StartsWith("Microsoft.CSharp.RuntimeBinder.", StringComparison.Ordinal)
+            || (typeName == "System.Reflection.Assembly" || typeName == "System.Reflection.Module") && member != null && !PlainAssemblyMembers.Contains(member);
 
         public static readonly HashSet<string> ReflectInvokeMethods = new HashSet<string>(StringComparer.Ordinal)
         {

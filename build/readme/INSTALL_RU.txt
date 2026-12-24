@@ -1,4 +1,4 @@
-﻿deSwitcher 3.3.1 - как установить
+﻿deSwitcher 3.5.0 - как установить
 =================================
 
 deSwitcher возвращает C# моды в People Playground 1.28 и проверяет каждый мод перед запуском.
@@ -33,8 +33,10 @@ deSwitcher возвращает C# моды в People Playground 1.28 и про�
 Проверенные моды: deswitchstudio.com/mods - плитка сайта есть и в каталоге игры.
 
 ЕСЛИ ЧТО-ТО НЕ РАБОТАЕТ
+- В главном меню нет плашки deSwitcher? Откройте один раз deSwitcher\deSwitcher.exe и снова запустите игру.
 - Откройте deSwitcher\deSwitcher.exe в папке игры: там список модов, карантин и настройки.
-- Некоторые антивирусы ругаются на version.dll. Это Unity Doorstop, открытый загрузчик, его же использует BepInEx.
+- Некоторые антивирусы ругаются на version.dll или winhttp.dll. Это Unity Doorstop, открытый загрузчик, его же использует BepInEx.
+- Чтобы один раз запустить игру без модов, удерживайте Shift при запуске.
 - Чтобы временно выключить deSwitcher, положите в папку deSwitcher пустой файл off.txt. Удалите его, чтобы включить обратно.
 - Если новая версия три раза не дошла до меню, прошлая вернётся сама.
 - Чтобы удалить deSwitcher: deSwitcher\deSwitcher.exe -> Settings -> Remove deSwitcher from the game.

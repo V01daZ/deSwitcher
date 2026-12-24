@@ -14,6 +14,11 @@
     <ProjectReference Include="..\Shim\Shim.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Runtime\FolderWindow.cs" Link="FolderWindow.cs" />
+    <EmbeddedResource Include="icons.png" LogicalName="icons.png" />
+    <EmbeddedResource Include="russian.txt" LogicalName="russian.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="Assembly-CSharp"><HintPath>$(GameRefs)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine"><HintPath>$(GameRefs)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameRefs)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>

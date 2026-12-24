@@ -36,7 +36,7 @@ namespace DeSwitcher.Modes
         private static bool inBox, showing;
         private static AdWatch watch;
 
-        public static bool On => !Profiles.Book.ShowAds;
+        public static bool On => Profiles.Book.HideAds;
 
         public static void Apply(Harmony harmony)
         {
@@ -80,8 +80,10 @@ namespace DeSwitcher.Modes
             {
                 place = assembly.Location;
             }
-            catch (NotSupportedException)
+            catch (Exception e)
             {
+                if (!(e is NotSupportedException))
+                    Log.Warn("Place of " + assembly.GetName().Name + " is unknown: " + e.Message);
             }
             bool mod = assembly != typeof(DialogBox).Assembly && !assembly.GetName().Name.StartsWith("deSwitcher", StringComparison.OrdinalIgnoreCase)
                 && (string.IsNullOrEmpty(place) || place.IndexOf("_Data" + Path.DirectorySeparatorChar + "Managed", StringComparison.OrdinalIgnoreCase) < 0);
@@ -131,8 +133,18 @@ namespace DeSwitcher.Modes
 
         public static void Switch(bool on)
         {
-            Profiles.Book.ShowAds = !on;
+            Profiles.Book.HideAds = on;
             Profiles.Save();
+        }
+
+        public static bool FirstTime(LoadedMod mod, string other, IEnumerable<string> links)
+        {
+            var known = mod == null ? null : ItemSource.Ref(mod.Info);
+            if (!Profiles.Book.FirstAd(AdRules.Stamp(known?.Workshop ?? known?.Name ?? other, links)))
+                return false;
+            Profiles.Save();
+            Log.Info("Ad shown once: " + (mod?.Info.Name ?? other));
+            return true;
         }
 
         public static int HiddenOf(string folder) => folder != null && hidden.TryGetValue(folder, out var list) ? list.Count : 0;
@@ -216,16 +228,18 @@ namespace DeSwitcher.Modes
 
         private static bool Hide(DialogBox box)
         {
-            if (box.Buttons == null || box.ShowTextBox || box.ShowKeyBox || asked.TryGetValue(box.GetInstanceID(), out bool wanted) && wanted)
+            if (!On || box.Buttons == null || box.ShowTextBox || box.ShowKeyBox || asked.TryGetValue(box.GetInstanceID(), out bool wanted) && wanted)
                 return false;
             var first = box.Buttons.SelectMany(b => b.Actions ?? new UnityAction[0]).FirstOrDefault(a => a != null && Foreign(a.Method.Module.Assembly));
-            if (first == null || !On)
+            if (first == null)
                 return false;
             var buttons = box.Buttons.Select(b => AdReader.Of(b.Actions)).ToList();
             if (!AdRules.IsAd(box.Title + "\n" + string.Join("\n", box.Buttons.Where((b, i) => !buttons[i].Opens).Select(b => b.Label)), buttons, false))
                 return false;
             var mod = Owner(first.Method.Module.Assembly);
             if (mod != null && Allowed(mod.Info))
+                return false;
+            if (FirstTime(mod, first.Method.Module.Assembly.GetName().Name, buttons.SelectMany(b => b.Links)))
                 return false;
             Veil(box.gameObject);
             Note(mod, new HiddenAd { Title = box.Title, Buttons = box.Buttons }, "a window");
@@ -270,7 +284,7 @@ namespace DeSwitcher.Modes
 
         private static bool Browser(string url)
         {
-            if (Asked(BrowserReaction) || !On || !AdRules.IsPromo(url))
+            if (!On || Asked(BrowserReaction) || !AdRules.IsPromo(url))
                 return true;
             var from = (new StackTrace(2, false).GetFrames() ?? new StackFrame[0]).Select(f => f.GetMethod()?.DeclaringType?.Assembly).Where(Foreign).Distinct().ToList();
             if (from.Count == 0)
@@ -459,6 +473,11 @@ namespace DeSwitcher.Modes
                     if (!AdRules.IsAd(text, buttons.Values, false))
                     {
                         Keep(buttons.Values.Any(b => b.Unknown) ? "a button does something else" : "it does not look like an ad");
+                        return;
+                    }
+                    if (AdGuard.FirstTime(mod, name, buttons.Values.SelectMany(b => b.Links)))
+                    {
+                        trusted = true;
                         return;
                     }
                     veil = AdGuard.Veil(gameObject);

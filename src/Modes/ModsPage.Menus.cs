@@ -234,14 +234,14 @@ namespace DeSwitcher.Modes
                     AdMenu();
                 })
             };
-            foreach (var mod in Profiles.Book.AdsFrom ?? new List<ModRef>())
+            foreach (var mod in AdGuard.On && Profiles.Book.AdsFrom != null ? Profiles.Book.AdsFrom : new List<ModRef>())
                 lines.Add(Line(Kit.T("Убрать исключение: ", "Remove the exception: ") + Kit.Safe(mod.Name), () =>
                 {
                     Profiles.Book.AdsFrom = Profiles.Book.AdsFrom.Where(m => m != mod).ToList();
                     Profiles.Save();
                     AdMenu();
                 }));
-            Open(Kit.T("Реклама в модах", "Ads in mods"), lines, 620f, Kit.T("Скрываются окна, которые мод открыл сам, без\nвашего нажатия, и где есть только ссылки на\nDiscord, Patreon и подобное.", "Hides windows a mod opened by itself, without\nyour click, with nothing but links to Discord,\nPatreon and the like."));
+            Open(Kit.T("Реклама в модах", "Ads in mods"), lines, 620f, Kit.T("Обычно выключено: моды показывают всё как задумал\nавтор. Если включить, окно, которое мод открыл сам\nи где есть только ссылки на Discord, Patreon и\nподобное, видно один раз, потом оно скрывается.\nГайды и видео не скрываются.", "Off by default: mods show everything as their authors\nmade it. When on, a window a mod opened by itself,\nwith nothing but links to Discord, Patreon and the\nlike, is shown once and hidden after that. Guides\nand videos are never hidden."));
         }
 
         private void MarkShown(bool invert)
@@ -325,7 +325,7 @@ namespace DeSwitcher.Modes
             int ads = AdGuard.HiddenOf(card.Folder);
             if (ads > 0)
                 lines.Add(Line(Kit.T("Посмотреть скрытую рекламу", "See the hidden ads") + Kit.DimTag + "  " + ads, () => AdGuard.Show(card.Folder)));
-            if (card.Info != null && (ads > 0 || AdGuard.Allowed(card.Info)))
+            if (AdGuard.On && card.Info != null && (ads > 0 || AdGuard.Allowed(card.Info)))
                 lines.Add(Line(AdGuard.Allowed(card.Info) ? Kit.T("Снова скрывать рекламу мода", "Hide the ads of this mod again") : Kit.T("Не скрывать рекламу этого мода", "Do not hide the ads of this mod"), () =>
                 {
                     AdGuard.Allow(card.Info, !AdGuard.Allowed(card.Info));

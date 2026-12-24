@@ -9,7 +9,7 @@ namespace DeSwitcher.Boot
     {
         private static bool started;
 
-        public static string HomeDir => Path.GetDirectoryName(typeof(Entry).Assembly.Location);
+        public static string HomeDir { get; } = Path.GetDirectoryName(typeof(Entry).Assembly.Location);
 
         public static string GameDir => Path.GetDirectoryName(HomeDir);
 

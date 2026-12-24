@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace DeSwitcher.Core
@@ -30,9 +32,32 @@ namespace DeSwitcher.Core
         public static bool IsLink(string text) =>
             text != null && (text.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || text.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && Uri.TryCreate(text, UriKind.Absolute, out _);
 
-        public static bool IsPromo(string link)
+        public static bool IsVideo(string link)
         {
             if (!IsLink(link))
+                return false;
+            var uri = new Uri(link);
+            string host = uri.Host.ToLowerInvariant(), path = uri.AbsolutePath.ToLowerInvariant();
+            bool On(string site) => host == site || host.EndsWith("." + site, StringComparison.Ordinal);
+            bool In(params string[] parts) => parts.Any(p => path.StartsWith("/" + p, StringComparison.Ordinal));
+            if (On("youtu.be") || On("vkvideo.ru") || host == "clips.twitch.tv")
+                return path.Length > 1;
+            if (On("youtube.com"))
+                return In("watch", "shorts/", "live/", "playlist", "embed/", "clip/");
+            if (On("vk.com"))
+                return In("video", "clip");
+            if (On("twitch.tv"))
+                return In("videos/") || path.Contains("/clip/");
+            if (On("tiktok.com"))
+                return path.Contains("/video/");
+            if (On("instagram.com"))
+                return In("reel/", "p/");
+            return (On("rutube.ru") || On("vimeo.com") || On("dailymotion.com") || On("bilibili.com")) && path.Length > 1;
+        }
+
+        public static bool IsPromo(string link)
+        {
+            if (!IsLink(link) || IsVideo(link))
                 return false;
             var uri = new Uri(link);
             string host = uri.Host.ToLowerInvariant(), path = uri.AbsolutePath.ToLowerInvariant();
@@ -55,13 +80,19 @@ namespace DeSwitcher.Core
             if (asked || buttons.Any(b => b.Unknown))
                 return false;
             var links = buttons.Where(b => b.Opens).SelectMany(b => b.Links).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            int promo = links.Count(IsPromo);
-            if (promo == 0 || promo * 2 < links.Count)
+            if (links.Count == 0 || !links.All(IsPromo))
                 return false;
             var rest = buttons.Where(b => !b.Opens).ToList();
             if (rest.Count > 1 && rest.Any(b => b.State))
                 return false;
             return !IsImportant(text);
+        }
+
+        public static string Stamp(string mod, IEnumerable<string> links)
+        {
+            var places = links.Where(IsLink).Select(l => new Uri(l)).Select(u => u.Host.ToLowerInvariant() + u.AbsolutePath.TrimEnd('/')).Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal);
+            using (var sha = SHA256.Create())
+                return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes((mod ?? "").Trim().ToLowerInvariant() + "\n" + string.Join("\n", places))).Take(8).Select(b => b.ToString("x2")));
         }
     }
 }

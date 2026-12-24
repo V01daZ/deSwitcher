@@ -433,7 +433,7 @@ namespace DeSwitcher.Modes
         {
             loader.Unload(mod.Mod);
             loader.Remove(mod);
-            if (mod.GameMeta is ModMetaData meta)
+            if (mod.GameMeta is ModMetaData meta && RegistryMode.OldLoader)
                 ModLoader.LoadedMods.Remove(meta);
             if (mod.Assembly == null)
                 return;
@@ -450,7 +450,7 @@ namespace DeSwitcher.Modes
         private static void CleanUp(Assembly assembly)
         {
             Unpatch(assembly);
-            foreach (var type in new[] { typeof(SceneManager), typeof(Application), typeof(Camera), typeof(ModLoader), GameTypes.Find("ModAPI"), GameTypes.Find("ModEvents"), GameTypes.Find("DeSwitcherCompat") })
+            foreach (var type in new[] { typeof(SceneManager), typeof(Application), typeof(Camera), typeof(ModLoader), GameTypes.Find("ModAPI"), GameTypes.Find("ModEvents"), GameTypes.Find("DeSwitcherCompat") }.Where(t => t != typeof(ModLoader) || RegistryMode.OldLoader))
                 Unsubscribe(type, assembly);
             DestroyObjects(assembly);
         }

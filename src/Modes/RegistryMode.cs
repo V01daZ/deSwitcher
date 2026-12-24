@@ -62,7 +62,7 @@ namespace DeSwitcher.Modes
             AdGuard.Apply(harmony);
 
             ModLoaderRegistry.AddLoader(loader);
-            Log.Info("CSharpModLoader registered");
+            Log.Info("CSharpModLoader registered" + (OldLoader ? "" : " without the old mod list"));
 
             new GameObject("deSwitcherInit").AddComponent<ModInitDriver>();
             Diagnostics.Mods = Troubles.Report;
@@ -607,6 +607,28 @@ namespace DeSwitcher.Modes
             UnityEngine.Object.Destroy(old);
         }
 
+        private static bool? oldLoader;
+
+        internal static bool OldLoader
+        {
+            get
+            {
+                if (oldLoader == null)
+                    try
+                    {
+                        ModSupport.CheckLocation("before the old mod list");
+                        System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ModLoader).TypeHandle);
+                        oldLoader = true;
+                    }
+                    catch (Exception e)
+                    {
+                        oldLoader = false;
+                        Log.Warn("The old mod list of the game does not work, mods go on without it: " + (e.InnerException ?? e));
+                    }
+                return oldLoader.Value;
+            }
+        }
+
         private static MethodInfo legacyListChange;
         private static object mirrored;
         private static int mirroredCount;
@@ -615,9 +637,9 @@ namespace DeSwitcher.Modes
         {
             if (loader == null)
                 return;
-            bool changed = false;
+            bool changed = false, old = OldLoader;
             var now = loader.Loaded;
-            bool recount = !ReferenceEquals(now, mirrored) || ModLoader.LoadedMods.Count != mirroredCount;
+            bool recount = old && (!ReferenceEquals(now, mirrored) || ModLoader.LoadedMods.Count != mirroredCount);
             foreach (var lm in now)
             {
                 CSharpModLoader.EnsureMeta(lm);
@@ -639,14 +661,15 @@ namespace DeSwitcher.Modes
                 }
             }
             mirrored = now;
-            mirroredCount = ModLoader.LoadedMods.Count;
+            if (old)
+                mirroredCount = ModLoader.LoadedMods.Count;
             if (changed)
                 ListChanged();
         }
 
         internal static void ListChanged()
         {
-            if (legacyListChange == null)
+            if (legacyListChange == null && OldLoader)
                 legacyListChange = AccessTools.Method(typeof(ModLoader), "InvokeModListChange");
             try
             {
@@ -714,9 +737,17 @@ namespace DeSwitcher.Modes
         private static void AfterPopulate(CatalogBehaviour __instance)
         {
             Tiles(() => Shelves.Learn(__instance));
+            ModSupport.CheckLocation("before the map");
             try
             {
                 resetMain?.Invoke(null, null);
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Old mods of the game are not reset: " + (e.InnerException ?? e).Message);
+            }
+            try
+            {
                 ItemList("Modification")?.Clear();
                 Traverse.Create(GameTypes.Find("ModAPI")).Property("Draw").SetValue(Traverse.Create(GameTypes.Find("ModdingApi")).Property("Draw").GetValue());
                 applied.Clear();

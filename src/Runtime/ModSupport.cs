@@ -5,24 +5,73 @@ using HarmonyLib;
 
 namespace DeSwitcher.Runtime
 {
-    internal static class ModSupport
+    public static class ModSupport
     {
         private static Assembly game;
         private static string gameFile;
+        private static MethodInfo location;
+        private static byte[] locationStart;
 
         public static void Apply(Harmony harmony, Assembly assembly, string file)
         {
             game = assembly;
             gameFile = file;
             OwnPatches.Begin(Log.Warn, typeof(ModSupport).Assembly, typeof(DeSwitcher.Core.Verdict).Assembly, typeof(DeSwitcher.Boot.MixedFiles).Assembly);
-            if (string.IsNullOrEmpty(assembly.Location))
-                Patch(harmony, "Assembly.Location", AccessTools.PropertyGetter(assembly.GetType(), "Location").GetDeclaredMember(), nameof(AfterLocation));
+            try
+            {
+                PatchLocation(harmony);
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Mod support is partial, Assembly.Location: " + e.Message);
+            }
             Patch(harmony, "Harmony targets", AccessTools.Method(typeof(PatchClassProcessor), "GetBulkMethods"), nameof(AfterTargets));
             Patch(harmony, "Harmony native methods", AccessTools.Method(typeof(Harmony).Assembly.GetType("HarmonyLib.PatchFunctions"), "UpdateWrapper"), null, nameof(BeforeWrapper));
             Patch(harmony, "Harmony.PatchAll", AccessTools.Method(typeof(Harmony), "PatchAll", new[] { typeof(Assembly) }), null, nameof(BeforePatchAll));
             Limit(harmony, "Harmony.UnpatchAll", AccessTools.Method(typeof(Harmony), "UnpatchAll", new[] { typeof(string) }), nameof(OwnPatches.BeforeUnpatchAll));
             Limit(harmony, "Harmony.Unpatch", AccessTools.Method(typeof(Harmony), "Unpatch", new[] { typeof(MethodBase), typeof(HarmonyPatchType), typeof(string) }), nameof(OwnPatches.BeforeUnpatch));
             OwnPatches.Remember();
+        }
+
+        private static void PatchLocation(Harmony harmony)
+        {
+            var getter = AccessTools.PropertyGetter(game.GetType(), "Location").GetDeclaredMember();
+            var others = PatchCheck.OtherTools(AppDomain.CurrentDomain.GetAssemblies(), typeof(Harmony).Assembly);
+            if (others.Count > 0)
+                Log.Info("Other mod tools in the game: " + string.Join(", ", others));
+            var error = PatchCheck.Broken(game, typeof(object).Assembly);
+            if (error != null)
+            {
+                Log.Warn("Assembly.Location is broken by another program, left as it is: " + error.GetType().Name + ", " + PatchCheck.Describe(getter));
+                return;
+            }
+            if (!string.IsNullOrEmpty(game.Location))
+                return;
+            locationStart = PatchCheck.Read(getter);
+            Patch(harmony, "Assembly.Location", getter, nameof(AfterLocation));
+            location = getter;
+            CheckLocation("at the start");
+        }
+
+        public static void CheckLocation(string when)
+        {
+            if (location == null)
+                return;
+            var error = PatchCheck.Broken(game, typeof(object).Assembly);
+            if (error == null)
+                return;
+            Log.Warn("Assembly.Location stopped working " + when + ": " + error.GetType().Name + ", " + PatchCheck.Describe(location));
+            bool off = false;
+            try
+            {
+                off = PatchCheck.Restore(location, locationStart);
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Assembly.Location is not restored: " + e.Message);
+            }
+            Log.Warn("Assembly.Location, our change " + (off ? "is taken off" : "stays") + ", the function " + (PatchCheck.Broken(game, typeof(object).Assembly) == null ? "works again" : "is still broken") + ", " + PatchCheck.Describe(location));
+            location = null;
         }
 
         private static void Limit(Harmony harmony, string name, MethodInfo target, string prefix)

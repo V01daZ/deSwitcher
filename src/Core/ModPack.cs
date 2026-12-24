@@ -51,8 +51,23 @@ namespace DeSwitcher.Core
         public List<ModRef> Before;
         public string Sort;
         public bool Reverse;
-        public bool ShowAds;
+        public bool HideAds;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public List<ModRef> AdsFrom;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public List<string> AdsSeen;
+
+        private const int MostSeen = 1000;
+
+        public bool FirstAd(string stamp)
+        {
+            if (AdsSeen == null)
+                AdsSeen = new List<string>();
+            if (AdsSeen.Contains(stamp))
+                return false;
+            AdsSeen.Add(stamp);
+            if (AdsSeen.Count > MostSeen)
+                AdsSeen.RemoveRange(0, AdsSeen.Count - MostSeen);
+            return true;
+        }
 
         public ModsBook Clean()
         {
@@ -67,6 +82,8 @@ namespace DeSwitcher.Core
                 Before = ModPack.Tidy(Before);
             if (AdsFrom != null)
                 AdsFrom = ModPack.Tidy(AdsFrom);
+            if (AdsSeen != null)
+                AdsSeen = AdsSeen.Where(s => !string.IsNullOrEmpty(s) && s.Length <= 40).Distinct().ToList();
             return this;
         }
 

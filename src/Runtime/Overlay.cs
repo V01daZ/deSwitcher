@@ -157,7 +157,7 @@ namespace DeSwitcher.Runtime
             if (broken)
                 text = "deSwitcher " + Bootstrap.Version + "  ·  " + TroubleText.Badge(Bootstrap.Trouble, ru);
             else if (ModReport.Busy)
-                text = "deSwitcher  ·  " + (ru ? "загрузка модов " : "loading mods ") + ModReport.Done + " / " + ModReport.Total;
+                text = "deSwitcher  ·  " + (ru ? "загрузка модов " : "loading mods ") + ModReport.Done + " / " + ModReport.Total + (DeSwitcher.Core.CodeLink.Loading ? (ru ? ", качаем код с GitHub" : ", getting code from GitHub") : "");
             else if (SafeMode.On)
                 text = "deSwitcher " + Bootstrap.Version + "  ·  " + (ru ? "игра без модов, нажмите, чтобы вернуть" : "no mods this time, click to bring them back") + News();
             else if (!Bootstrap.GuardReady)

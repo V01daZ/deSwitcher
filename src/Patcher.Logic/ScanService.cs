@@ -58,6 +58,7 @@ namespace DeSwitcher.Patcher.Logic
 
         public ModScan Scan(ModInfo mod, GuardLists lists, GuardState state, string[] extraReferences = null)
         {
+            CodeLink.Restore(mod.Folder, string.IsNullOrEmpty(mod.WorkshopId), null);
             string hash = ModHash.Compute(mod.Folder);
             byte[] assembly = null;
             string[] sources = DeSwitcher.Core.SafeDir.ScriptEntries(mod.Scripts).Select(s => DeSwitcher.Core.SafeDir.ResolveScript(mod.Folder, s)).ToArray();

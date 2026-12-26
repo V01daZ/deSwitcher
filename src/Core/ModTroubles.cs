@@ -16,7 +16,9 @@ namespace DeSwitcher.Core
         Clash,
         Start,
         NoScripts,
-        NoEntry
+        NoEntry,
+        NoDownload,
+        BadLink
     }
 
     public sealed class ModTrouble
@@ -35,6 +37,10 @@ namespace DeSwitcher.Core
         public static ModTrouble Compile(string text, string gameVersion, Func<string, bool> inGame)
         {
             var lines = Lines(text);
+            if (lines.Any(l => l.StartsWith(CodeLink.NotDownloaded, StringComparison.Ordinal)))
+                return Of(TroubleKind.NoDownload, null);
+            if (lines.Any(l => l.StartsWith(CodeLink.Broken, StringComparison.Ordinal)))
+                return Of(TroubleKind.BadLink, null);
             string missing = lines.FirstOrDefault(l => l.StartsWith("Missing script: ", StringComparison.Ordinal));
             if (missing != null)
                 return Of(TroubleKind.Files, missing.Substring(16).Trim());
@@ -116,6 +122,10 @@ namespace DeSwitcher.Core
                     return ru ? "В mod.json не указано ни одного файла с кодом." : "mod.json does not list any code files.";
                 case TroubleKind.NoEntry:
                     return (ru ? "Мод загрузился, но запускать нечего: в его коде нет класса, который указан в mod.json" : "The mod loaded, but there is nothing to start: its code has no class named in mod.json") + (name == null ? "." : ", " + name + ".");
+                case TroubleKind.NoDownload:
+                    return ru ? "Автор хранит код этого мода на GitHub, и скачать его не получилось." : "The author keeps the code of this mod on GitHub, and it could not be downloaded.";
+                case TroubleKind.BadLink:
+                    return ru ? "Автор хранит код этого мода на GitHub, но ссылка на него не работает." : "The author keeps the code of this mod on GitHub, but the link to it does not work.";
                 default:
                     return ru ? "Мод не загрузился, точную причину определить не удалось." : "The mod did not load, and the exact reason is not clear.";
             }
@@ -125,8 +135,11 @@ namespace DeSwitcher.Core
         {
             switch (kind)
             {
+                case TroubleKind.NoDownload:
+                    return ru ? "Проверьте интернет и нажмите \"Обновить список\". Он нужен один раз, потом мод работает и без него." : "Check your internet connection and press \"Refresh list\". It is needed once, after that the mod works offline.";
                 case TroubleKind.GameVersion:
                 case TroubleKind.GameApi:
+                case TroubleKind.BadLink:
                     return ru ? "Проверьте, нет ли у мода обновления. Если нет, исправить это может только автор." : "Check whether the mod has an update. If not, only the author can fix it.";
                 case TroubleKind.NoLibrary:
                 case TroubleKind.NoType:

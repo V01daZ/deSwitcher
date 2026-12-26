@@ -93,6 +93,11 @@ namespace DeSwitcher.Modes
                 var mod = Loaded(folder);
                 if (mod?.Assembly == null)
                     continue;
+                if (SameContent(folder))
+                {
+                    known[folder] = now[folder];
+                    continue;
+                }
                 string item = mod.Info.WorkshopItem;
                 bool own = item != null
                     ? steam.TryGetValue(item, out long before) && times.TryGetValue(item, out long after) && before == after
@@ -107,6 +112,7 @@ namespace DeSwitcher.Modes
 
         public static void CheckNow()
         {
+            CodeLink.TryAgain();
             retry = true;
             once = true;
             wake.Set();

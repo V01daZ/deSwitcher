@@ -85,6 +85,14 @@ namespace DeSwitcher.Legacy
             string folder = meta.Field("MetaLocation").GetValue() as string;
             string name = meta.Field("Name").GetValue() as string;
             string workshopId = meta.Field("UGCIdentity").GetValue() as string;
+            string noCode = CodeLink.Restore(folder, string.IsNullOrEmpty(workshopId), text => Log.Info(name + ": " + text));
+            if (noCode != null)
+            {
+                Log.Warn(name + " has no code yet. " + noCode);
+                __result = MakeTuple(MakeResult(false, noCode, false), null);
+                Report(folder, name, ModStatus.Clean, false, true);
+                return false;
+            }
             string hash = Safe(() => ModHash.Compute(folder));
             string cacheDll = Path.Combine(Bootstrap.CacheDir, Safe(() => ModJudge.Key(folder, hash, SourcesOf(mod, folder))) + ".dll");
 

@@ -293,7 +293,7 @@ namespace DeSwitcher.Modes
                     Log.Warn("Mod updates not installed: " + e.Message);
                 }
             }
-            var jobs = FindJobs(dir).OrderBy(j => CSharpModInfo.Read(j.Folder.FullName)?.Active == false).ToList();
+            var jobs = FindJobs(dir).OrderBy(j => CSharpModInfo.Read(j.Folder.FullName)?.Active == false).OrderBy(j => DeSwitcher.Core.CodeLink.Waits(j.Folder.FullName)).ToList();
             preloadStarted = true;
             if (SafeMode.On)
             {

@@ -104,6 +104,23 @@ namespace DeSwitcher.Modes
                 };
             }
 
+            string noCode = CodeLink.Restore(info.Folder, workshopItem == null, text => Log.Info(info.Name + ": " + text));
+            if (noCode != null)
+            {
+                var empty = new Mod(info, this, source, new FileInfo(Path.Combine(info.Folder, "mod.json")));
+                empty.Errors = new[] { noCode };
+                info.Active = false;
+                return new PreparedMod
+                {
+                    Mod = new LoadedMod { Info = info, Assembly = null, Mod = empty },
+                    Report = () =>
+                    {
+                        Log.Warn(info.Name + " has no code yet. " + noCode);
+                        ModReport.Add(info.Folder, info.Name, DeSwitcher.Core.ModStatus.Clean, false, true, error: noCode);
+                    }
+                };
+            }
+
             string[] sources = DeSwitcher.Core.SafeDir.ScriptEntries(info.Scripts)
                 .Select(s => DeSwitcher.Core.SafeDir.ResolveScript(info.Folder, s))
                 .ToArray();

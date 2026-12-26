@@ -35,7 +35,7 @@ namespace DeSwitcher.Core
         public const string Update = "update", Profile = "profile", Many = "many", Delete = "delete", Restore = "restore", Hand = "hand";
 
         private const long Most = 8 * 1024 * 1024;
-        private static readonly string[] Names = { "layout.json", "catalog.json", "mods.json", "saves.json", "refresh-off.txt", "menu-standard.txt", "about-off.txt" };
+        private static readonly string[] Names = { "layout.json", "catalog.json", "mods.json", "saves.json", "refresh-off.txt", "menu-standard.txt", "about-off.txt", "links-off.txt" };
 
         private static string Folder(string home) => System.IO.Path.Combine(home, "Backups");
 

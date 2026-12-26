@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using DeSwitcher.Runtime;
 using HarmonyLib;
@@ -77,6 +78,12 @@ namespace DeSwitcher.Modes
 
         private static readonly List<GameObject> tiles = new List<GameObject>();
         private static Sprite discord, mods;
+        private static bool on = true;
+        private static string search;
+
+        private static string OffFile => Path.Combine(Bootstrap.HomeDir, "links-off.txt");
+
+        public static bool On => on;
 
         public static int Count => tiles.Count(t => t != null);
 
@@ -86,6 +93,7 @@ namespace DeSwitcher.Modes
                 if (old != null)
                     UnityEngine.Object.Destroy(old);
             tiles.Clear();
+            on = !File.Exists(OffFile);
 
             if (discord == null)
                 discord = Draw(DiscordHalf.Select(r => r + new string(r.Reverse().ToArray())).ToArray(), 1, new Color32(88, 101, 242, 255));
@@ -103,19 +111,54 @@ namespace DeSwitcher.Modes
             ShowFor(catalog);
         }
 
+        public static void Switch(CatalogBehaviour catalog, bool show)
+        {
+            try
+            {
+                if (show)
+                    File.Delete(OffFile);
+                else
+                    File.WriteAllText(OffFile, "");
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Log.Warn("Link tiles setting not saved: " + e.Message);
+            }
+            on = show;
+            Again(catalog);
+        }
+
+        public static void Follow(CatalogBehaviour catalog)
+        {
+            if (on != File.Exists(OffFile))
+                return;
+            on = !on;
+            Again(catalog);
+        }
+
+        private static void Again(CatalogBehaviour catalog)
+        {
+            if (string.IsNullOrEmpty(search))
+                ShowFor(catalog);
+            else
+                Filter(search);
+        }
+
         public static void ShowFor(CatalogBehaviour catalog)
         {
+            search = null;
             bool first = catalog.Catalog.Categories.Length > 0 && catalog.SelectedCategory == catalog.Catalog.Categories[0];
             foreach (var tile in tiles)
                 if (tile != null)
-                    tile.SetActive(first);
+                    tile.SetActive(on && first);
         }
 
         public static void Filter(string filter)
         {
+            search = filter;
             foreach (var tile in tiles)
                 if (tile != null)
-                    tile.SetActive(tile.name.IndexOf(filter ?? "", StringComparison.OrdinalIgnoreCase) >= 0);
+                    tile.SetActive(on && tile.name.IndexOf(filter ?? "", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         private static void Add(CatalogBehaviour catalog, string name, string description, string url, string question, Sprite sprite)

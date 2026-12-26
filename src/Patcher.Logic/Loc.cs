@@ -89,6 +89,8 @@ namespace DeSwitcher.Patcher.Logic
             ["set.menu.standard"] = ("обычное", "standard"),
             ["set.about"] = ("Описание предметов в каталоге", "Item descriptions in the catalog"),
             ["set.about.note"] = ("Панель с картинкой и описанием под предметами. Если выключить, подсказки снова будут появляться у курсора", "A panel with the picture and description below the items. When it is off, tips appear next to the cursor again"),
+            ["set.links"] = ("Плитки Discord и сайта в каталоге", "Discord and Get mods tiles in the catalog"),
+            ["set.links.note"] = ("Две плитки в начале первой категории: наш Discord и сайт с модами. Меняется сразу", "Two tiles at the start of the first category: our Discord and the mods website. Changes right away"),
             ["set.safe"] = ("Запуск без модов", "Start without mods"),
             ["set.safe.note"] = ("Один следующий запуск игры будет без модов. Сами моды и настройки останутся. То же самое, если держать Shift при запуске", "The next start of the game, once, is without mods. The mods and settings stay. Holding Shift while the game starts does the same"),
             ["set.sounds"] = ("Звуки", "Sounds"),

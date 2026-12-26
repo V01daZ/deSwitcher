@@ -135,7 +135,10 @@ namespace DeSwitcher.Modes
 
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused || !applied || about != File.Exists(AboutFile))
+            if (!focused || !applied)
+                return;
+            LinkTiles.Follow(catalog);
+            if (about != File.Exists(AboutFile))
                 return;
             about = !about;
             Apply();
@@ -575,6 +578,11 @@ namespace DeSwitcher.Modes
             {
                 CloseMenu();
                 ShowAbout(!about);
+            }));
+            lines.Add(new KeyValuePair<string, Action>(LinkTiles.On ? Kit.T("Скрыть плитки Discord и сайта", "Hide the Discord and Get mods tiles") : Kit.T("Показать плитки Discord и сайта", "Show the Discord and Get mods tiles"), () =>
+            {
+                CloseMenu();
+                LinkTiles.Switch(catalog, !LinkTiles.On);
             }));
             return lines;
         }

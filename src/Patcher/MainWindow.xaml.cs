@@ -326,11 +326,12 @@ namespace DeSwitcher.Patcher
         private void ShowSettings()
         {
             HeadLine(Loc.T("nav.settings").ToLower());
-            string home = Paths.Home(game.Game), off = Path.Combine(home, "refresh-off.txt"), layout = Path.Combine(home, "layout.json"), standard = Path.Combine(home, "menu-standard.txt"), safe = Path.Combine(home, "safe-mode.txt"), about = Path.Combine(home, "about-off.txt");
+            string home = Paths.Home(game.Game), off = Path.Combine(home, "refresh-off.txt"), layout = Path.Combine(home, "layout.json"), standard = Path.Combine(home, "menu-standard.txt"), safe = Path.Combine(home, "safe-mode.txt"), about = Path.Combine(home, "about-off.txt"), links = Path.Combine(home, "links-off.txt");
             var view = new CardList(null);
             view.Add(Setting.Switch(Loc.T("set.live"), Loc.T("set.live.note"), Loc.T("on"), Loc.T("off"), !File.Exists(off), async on => await Mark(off, !on)));
             view.Add(Setting.Switch(Loc.T("set.menu"), Loc.T("set.menu.note"), "deSwitcher", Loc.T("set.menu.standard"), !File.Exists(standard), async on => await Mark(standard, !on)));
             view.Add(Setting.Switch(Loc.T("set.about"), Loc.T("set.about.note"), Loc.T("on"), Loc.T("off"), !File.Exists(about), async on => await Mark(about, !on)));
+            view.Add(Setting.Switch(Loc.T("set.links"), Loc.T("set.links.note"), Loc.T("on"), Loc.T("off"), !File.Exists(links), async on => await Mark(links, !on)));
             if (game.Modern)
                 view.Add(Setting.Switch(Loc.T("set.safe"), Loc.T("set.safe.note"), Loc.T("on"), Loc.T("off"), File.Exists(safe), async on => await Mark(safe, on)));
             view.Add(Setting.Switch(Loc.T("set.sounds"), Loc.T("set.sounds.note"), Loc.T("on"), Loc.T("off"), Sounds.On, on =>

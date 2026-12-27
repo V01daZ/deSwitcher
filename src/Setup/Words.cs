@@ -67,6 +67,9 @@ namespace DeSwitcher.Setup
             ["e.FilesMissing"] = ("При установке пропал файл. Возможно, его убрал антивирус", "A file disappeared during the install. An antivirus may have removed it"),
             ["e.Antivirus"] = ("Установку остановил антивирус", "Your antivirus stopped the install"),
             ["e.Blocked"] = ("Windows не дала запустить deSwitcher", "Windows did not let deSwitcher start"),
+            ["e.NoDotNet"] = ("В Windows повреждён .NET Framework 4.8. Установите его заново, перезагрузите компьютер и попробуйте снова", ".NET Framework 4.8 is damaged in your Windows. Install it again, restart your PC and try again"),
+            ["dotnet"] = ("Скачать .NET", "Get .NET"),
+            ["dotnet.zip"] = ("Или скачайте архив deSwitcher и распакуйте его в папку игры: моды будут работать и без .NET", "Or download the deSwitcher archive and unpack it into the game folder: mods work without .NET too"),
             ["help"] = ("Не получается? Пришлите нам скриншот этого окна", "Still stuck? Send us a screenshot of this window"),
             ["e.Cancelled"] = ("Без разрешения Windows записать файлы в эту папку нельзя", "Windows permission is needed to write to this folder")
         };

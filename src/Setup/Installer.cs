@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using DeSwitcher.Patcher;
 using Microsoft.Win32;
 
 namespace DeSwitcher.Setup
@@ -24,7 +25,8 @@ namespace DeSwitcher.Setup
         FilesMissing = 7,
         Cancelled = 8,
         Antivirus = 9,
-        Blocked = 10
+        Blocked = 10,
+        NoDotNet = 11
     }
 
     internal struct Report
@@ -191,7 +193,10 @@ namespace DeSwitcher.Setup
                 string bad = package.Extract(temp);
                 if (bad != null)
                     return Report.Missing(package, bad, false);
-                if (Launcher(temp, "--install", game) != 0)
+                int first = Launcher(temp, "--install", game);
+                if (first == DotNet.ExitCode)
+                    return Outcome.NoDotNet;
+                if (first != 0)
                 {
                     Launcher(temp, "--clean", game);
                     int exit = Launcher(temp, "--install", game);

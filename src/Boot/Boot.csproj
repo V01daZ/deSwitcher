@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="..\Patcher.Logic\Hook.cs" Link="Hook.cs" />
     <Compile Include="..\Core\Signature.cs" Link="Signature.cs" />
+    <Compile Include="..\Core\GameFile.cs" Link="GameFile.cs" />
     <InternalsVisibleTo Include="Patcher.Tests" />
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
   </ItemGroup>

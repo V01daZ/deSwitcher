@@ -18,7 +18,8 @@ namespace DeSwitcher.Core
         NoScripts,
         NoEntry,
         NoDownload,
-        BadLink
+        BadLink,
+        NoCompiler
     }
 
     public sealed class ModTrouble
@@ -29,6 +30,8 @@ namespace DeSwitcher.Core
 
     public static class ModTroubles
     {
+        public const string NoCompiler = "deSwitcher compiler is not available: ";
+
         private static readonly Regex Line = new Regex(@"(?:^|\s)(CS\d{4}): (.*)$", RegexOptions.CultureInvariant);
         private static readonly Regex Quoted = new Regex(@"'([^']+)'", RegexOptions.CultureInvariant);
         private static readonly Regex Library = new Regex(@"(?:assembly:? |Unable to load DLL )'?([^'\r\n]+?)'?(?:, Version|'|\.? The |$|\r|\n)", RegexOptions.CultureInvariant);
@@ -41,6 +44,8 @@ namespace DeSwitcher.Core
                 return Of(TroubleKind.NoDownload, null);
             if (lines.Any(l => l.StartsWith(CodeLink.Broken, StringComparison.Ordinal)))
                 return Of(TroubleKind.BadLink, null);
+            if (lines.Any(l => l.StartsWith(NoCompiler, StringComparison.Ordinal)))
+                return Of(TroubleKind.NoCompiler, null);
             string missing = lines.FirstOrDefault(l => l.StartsWith("Missing script: ", StringComparison.Ordinal));
             if (missing != null)
                 return Of(TroubleKind.Files, missing.Substring(16).Trim());
@@ -126,6 +131,8 @@ namespace DeSwitcher.Core
                     return ru ? "Автор хранит код этого мода на GitHub, и скачать его не получилось." : "The author keeps the code of this mod on GitHub, and it could not be downloaded.";
                 case TroubleKind.BadLink:
                     return ru ? "Автор хранит код этого мода на GitHub, но ссылка на него не работает." : "The author keeps the code of this mod on GitHub, but the link to it does not work.";
+                case TroubleKind.NoCompiler:
+                    return ru ? "deSwitcher не смог собрать мод на этом компьютере. Мод тут ни при чём." : "deSwitcher could not build the mod on this PC. The mod is not the cause.";
                 default:
                     return ru ? "Мод не загрузился, точную причину определить не удалось." : "The mod did not load, and the exact reason is not clear.";
             }
@@ -153,6 +160,8 @@ namespace DeSwitcher.Core
                 case TroubleKind.Start:
                 case TroubleKind.NoEntry:
                     return ru ? "Поищите обновление или отправьте текст ошибки автору мода." : "Look for an update or send the error text to the author of the mod.";
+                case TroubleKind.NoCompiler:
+                    return ru ? "Установите deSwitcher заново. Если не помогло, пришлите нам файл deSwitcher.log из папки deSwitcher." : "Install deSwitcher again. If that does not help, send us the file deSwitcher.log from the deSwitcher folder.";
                 default:
                     return ru ? "Скопируйте ошибку и отправьте её автору мода." : "Copy the error and send it to the author of the mod.";
             }

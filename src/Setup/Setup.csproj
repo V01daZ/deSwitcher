@@ -19,6 +19,7 @@
     <Page Include="..\Patcher\Theme.xaml" Link="Theme.xaml" />
     <Compile Include="..\Patcher\Views\Look.cs" Link="Look.cs" />
     <Compile Include="..\Patcher\Views\SwitchLogo.cs" Link="SwitchLogo.cs" />
+    <Compile Include="..\Patcher\DotNet.cs" Link="DotNet.cs" />
     <Compile Include="..\Core\Signature.cs" Link="Signature.cs" />
     <Compile Include="..\Boot\UpdateKey.cs" Link="UpdateKey.cs" />
   </ItemGroup>

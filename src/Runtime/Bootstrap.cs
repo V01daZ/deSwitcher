@@ -261,8 +261,8 @@ namespace DeSwitcher.Runtime
                         || name == "Caching.dll"
                         || name == "ModModels.dll";
                 })
-                .Select(f => Path.GetFileName(f) == "Assembly-CSharp.dll" && File.Exists(f + ".deswitcher.bak") ? f + ".deswitcher.bak" : f)
-                .Concat(new[] { Path.Combine(HomeDir, "deSwitcher.Shim.dll") })
+                .Select(f => Path.GetFileName(f) == "Assembly-CSharp.dll" ? GameFile.Clean(f) : f)
+                .Concat(new[] { GameFile.Shim(GameFile.Clean(GameDll), Path.Combine(HomeDir, "deSwitcher.Shim.dll"), Path.Combine(CacheDir, "Shim")) })
                 .ToArray();
         }
     }

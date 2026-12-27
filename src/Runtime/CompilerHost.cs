@@ -96,6 +96,12 @@ namespace DeSwitcher.Runtime
                         if (line == null)
                             throw new IOException("compiler exited");
                         var reply = JObject.Parse(line);
+                        if ((bool?)reply["Broken"] == true)
+                        {
+                            Log.Warn("Compiler cannot work on this Windows: " + reply["Errors"]);
+                            Stop();
+                            return null;
+                        }
                         var outcome = new CompileOutcome { Ok = (bool)reply["Ok"] };
                         if (reply["Errors"] is JArray errors)
                             foreach (var e in errors)

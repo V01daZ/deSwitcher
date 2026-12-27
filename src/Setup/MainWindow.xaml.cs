@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DeSwitcher.Patcher;
 using DeSwitcher.Patcher.Views;
 using Microsoft.Win32;
 
@@ -72,6 +73,11 @@ namespace DeSwitcher.Setup
             }
             else if (result == Outcome.NeedsVerify)
                 Fail(Outcome.NeedsVerify, "verify", Verify);
+            else if (result == Outcome.NoDotNet)
+            {
+                Fail(Outcome.NoDotNet, "dotnet", DotNet.OpenPage);
+                Hint.Text = Words.Get("dotnet.zip");
+            }
             else if (result == Outcome.NotGame)
                 Fail(Outcome.NotGame, "pick", Pick);
             else if (game == null)

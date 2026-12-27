@@ -87,7 +87,7 @@ namespace DeSwitcher.Patcher.Logic
         public List<ModScan> ScanMods(List<ModInfo> mods, Action<int, int> onProgress = null)
         {
             using (var scanner = new ScanService(CompilerExe, References(), ScanCacheDir))
-                return scanner.ScanAll(mods, Lists, State, new[] { ShimDll }, onProgress, () => stopped);
+                return scanner.ScanAll(mods, Lists, State, new[] { GameFile.Shim(Hook.OriginalGameDll(GameLocator.ManagedDir(Game)), ShimDll, Path.Combine(ScanCacheDir, "Shim")) }, onProgress, () => stopped);
         }
 
         public List<ModInfo> ListMods()

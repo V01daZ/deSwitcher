@@ -1,9 +1,8 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Reflection;
+using DeSwitcher.Core;
 using DeSwitcher.Patcher.Logic;
-using Mono.Cecil;
 
 namespace Doorstop
 {
@@ -29,8 +28,6 @@ namespace DeSwitcher.Boot
 {
     internal static class Preload
     {
-        private static readonly string[] ForeignPatchers = { "FastComp", "DeswitchCredit", "PpgModRuntimeBridge" };
-
         public static void OpenSecondDoor()
         {
             try
@@ -88,23 +85,17 @@ namespace DeSwitcher.Boot
             }
 
             byte[] bytes = File.ReadAllBytes(dll);
-            if (!IsForeign(bytes))
+            if (!GameFile.IsForeign(bytes))
                 return bytes;
 
             string safemode = dll + ".safemode.bak";
-            if (File.Exists(safemode) && !IsForeign(File.ReadAllBytes(safemode)))
+            if (File.Exists(safemode) && !GameFile.IsForeign(File.ReadAllBytes(safemode)))
             {
                 Entry.Log("Game files patched by another tool, using its clean backup");
                 return File.ReadAllBytes(safemode);
             }
             Entry.Log("Game files patched by another tool and no clean copy found. Verify game files in Steam.");
             return null;
-        }
-
-        private static bool IsForeign(byte[] dll)
-        {
-            using (var module = ModuleDefinition.ReadModule(new MemoryStream(dll)))
-                return module.AssemblyReferences.Any(r => ForeignPatchers.Contains(r.Name));
         }
     }
 }

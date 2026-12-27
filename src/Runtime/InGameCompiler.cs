@@ -39,7 +39,7 @@ namespace DeSwitcher.Runtime
             {
                 var cause = e is TargetInvocationException && e.InnerException != null ? e.InnerException : e;
                 Log.Warn("In-game compiler failed: " + cause);
-                return new CompileOutcome { Errors = { "deSwitcher compiler is not available: " + cause.Message } };
+                return new CompileOutcome { Errors = { DeSwitcher.Core.ModTroubles.NoCompiler + cause.Message } };
             }
         }
 

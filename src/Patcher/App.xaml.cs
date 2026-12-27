@@ -45,7 +45,24 @@ namespace DeSwitcher.Patcher
                 Shutdown(3);
                 return;
             }
+            if (!DotNet.Works())
+            {
+                if (e.Args.Length == 0)
+                    OfferDotNet();
+                Shutdown(DotNet.ExitCode);
+                return;
+            }
             Begin(e);
+        }
+
+        private static void OfferDotNet()
+        {
+            bool ru = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
+            string text = ru
+                ? "В Windows повреждён .NET Framework 4.8, без него этот лаунчер не работает. Моды в игре работают и так.\n\nЧтобы починить лаунчер, установите его заново и перезагрузите компьютер.\n\nЕсли Windows пишет, что он уже установлен, выполните в командной строке от имени администратора:\n\n" + DotNet.Repair + "\n\nОткрыть страницу Microsoft, чтобы скачать .NET?"
+                : ".NET Framework 4.8 is damaged in your Windows, and this launcher cannot work without it. Mods in the game still work.\n\nTo fix the launcher, install .NET again and restart your PC.\n\nIf Windows says it is already installed, run this in Command Prompt as administrator:\n\n" + DotNet.Repair + "\n\nOpen the Microsoft page to download .NET?";
+            if (MessageBox.Show(text, "deSwitcher", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                DotNet.OpenPage();
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]

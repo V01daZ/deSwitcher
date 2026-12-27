@@ -24,6 +24,7 @@ namespace DeSwitcher.Compiler
         public int Id;
         public bool Ok;
         public bool SourceErrors;
+        public bool Broken;
         public List<string> Errors = new List<string>();
     }
 
@@ -49,11 +50,19 @@ namespace DeSwitcher.Compiler
                 }
                 catch (Exception e)
                 {
-                    reply = new CompileReply { Ok = false, Errors = { e.GetType().Name + ": " + e.Message } };
+                    reply = new CompileReply { Ok = false, Broken = NoLibrary(e), Errors = { e.GetType().Name + ": " + e.Message } };
                 }
                 output.WriteLine(JsonConvert.SerializeObject(reply, Formatting.None));
             }
             return 0;
+        }
+
+        private static bool NoLibrary(Exception error)
+        {
+            while (error is TypeInitializationException && error.InnerException != null)
+                error = error.InnerException;
+            string name = (error as FileNotFoundException)?.FileName ?? (error as FileLoadException)?.FileName;
+            return error is TypeLoadException || error is BadImageFormatException || name != null && name.Contains("Version=");
         }
 
         private static void StartJitProfile()

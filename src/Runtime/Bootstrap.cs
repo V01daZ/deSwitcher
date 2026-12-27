@@ -162,7 +162,7 @@ namespace DeSwitcher.Runtime
         {
             try
             {
-                string own = SecondDoor.Source(HomeDir);
+                string own = SecondDoor.Source(HomeDir, Path.GetDirectoryName(HomeDir));
                 string rival = ForeignLoaders.ActiveRePpg(Path.GetDirectoryName(HomeDir), own);
                 if (rival != null)
                 {

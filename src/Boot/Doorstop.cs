@@ -32,7 +32,7 @@ namespace DeSwitcher.Boot
         {
             try
             {
-                string source = Path.Combine(Entry.HomeDir, "Doorstop", "version.dll"), target = Path.Combine(Entry.GameDir, "winhttp.dll");
+                string source = Path.Combine(Entry.HomeDir, "Doorstop", IntPtr.Size == 4 ? "x86" : "", "version.dll"), target = Path.Combine(Entry.GameDir, "winhttp.dll");
                 if (!File.Exists(source) || File.Exists(target))
                     return;
                 File.Copy(source, target);

@@ -26,7 +26,7 @@ namespace DeSwitcher.Modes
                     GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
                     return;
                 }
-                if (!ModReport.Busy || ModReport.Total < ManyMods || SystemInfo.systemMemorySize < EnoughMemoryMb || GarbageCollector.GCMode != GarbageCollector.Mode.Enabled)
+                if (IntPtr.Size == 4 || !ModReport.Busy || ModReport.Total < ManyMods || SystemInfo.systemMemorySize < EnoughMemoryMb || GarbageCollector.GCMode != GarbageCollector.Mode.Enabled)
                 {
                     over = true;
                     return;

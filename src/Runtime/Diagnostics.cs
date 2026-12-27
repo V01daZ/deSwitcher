@@ -35,7 +35,7 @@ namespace DeSwitcher.Runtime
             void Line(string name, string value) => text.Append(name).Append(": ").Append(value).Append("\r\n");
             Line("deSwitcher report", DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
             Line("deSwitcher", Bootstrap.Version + ", " + Bootstrap.Shape);
-            Line("Game", Bootstrap.GameVersion + ", Unity " + Application.unityVersion);
+            Line("Game", Bootstrap.GameVersion + ", Unity " + Application.unityVersion + (IntPtr.Size == 4 ? ", 32-bit" : ""));
             Line("System", InGameCompiler.Wine != null ? "Linux, Wine " + InGameCompiler.Wine : SystemInfo.operatingSystem);
             Line("Computer", SystemInfo.processorType.Trim() + " x" + SystemInfo.processorCount + ", " + Mathf.RoundToInt(SystemInfo.systemMemorySize / 1024f) + " GB, " + SystemInfo.graphicsDeviceName + ", " + Screen.width + "x" + Screen.height);
             Line("Protection", Bootstrap.GuardReady ? "on" : "OFF");
@@ -46,7 +46,7 @@ namespace DeSwitcher.Runtime
                 Line("Safe mode", SafeMode.Reason.ToString());
             try
             {
-                string game = Path.GetDirectoryName(Bootstrap.HomeDir), own = SecondDoor.Source(Bootstrap.HomeDir);
+                string game = Path.GetDirectoryName(Bootstrap.HomeDir), own = SecondDoor.Source(Bootstrap.HomeDir, game);
                 var others = ForeignLoaders.Find(game, own).Select(Path.GetFileName).ToList();
                 if (ForeignLoaders.ActiveRePpg(game, own) != null)
                     others.Insert(0, "RE_PPG");

@@ -13,16 +13,16 @@ namespace DeSwitcher.Runtime
         private static readonly Dictionary<MethodBase, MethodInfo> twins = new Dictionary<MethodBase, MethodInfo>();
         private static readonly MethodInfo bridge = AccessTools.Method(typeof(NativeTwins), nameof(CallTwin));
 
-        [DllImport("mono-2.0-bdwgc", EntryPoint = "mono_lookup_internal_call")]
+        [DllImport("mono-2.0-bdwgc", EntryPoint = "mono_lookup_internal_call", CallingConvention = CallingConvention.Cdecl)]
         private static extern IntPtr Lookup(IntPtr method);
 
-        [DllImport("mono-2.0-bdwgc", EntryPoint = "mono_add_internal_call")]
+        [DllImport("mono-2.0-bdwgc", EntryPoint = "mono_add_internal_call", CallingConvention = CallingConvention.Cdecl)]
         private static extern void Register(string name, IntPtr call);
 
-        [DllImport("__Internal", EntryPoint = "mono_lookup_internal_call")]
+        [DllImport("__Internal", EntryPoint = "mono_lookup_internal_call", CallingConvention = CallingConvention.Cdecl)]
         private static extern IntPtr LookupInside(IntPtr method);
 
-        [DllImport("__Internal", EntryPoint = "mono_add_internal_call")]
+        [DllImport("__Internal", EntryPoint = "mono_add_internal_call", CallingConvention = CallingConvention.Cdecl)]
         private static extern void RegisterInside(string name, IntPtr call);
 
         private static bool IsNative(MethodBase method) =>

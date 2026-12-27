@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using DeSwitcher.Core;
 using DeSwitcher.Patcher;
 using Microsoft.Win32;
 
@@ -245,7 +246,7 @@ namespace DeSwitcher.Setup
             string bad = package.FirstBad(Home(game));
             if (bad != null)
                 return bad;
-            if (!package.Hashes.TryGetValue(Path.Combine("Doorstop", Package.Proxy), out string proxy) || !Package.Matches(Path.Combine(game, Package.Proxy), proxy) && !Package.Matches(Path.Combine(game, Package.SecondProxy), proxy))
+            if (!package.Hashes.TryGetValue(GameBits.Is32(game) ? Path.Combine("Doorstop", "x86", Package.Proxy) : Path.Combine("Doorstop", Package.Proxy), out string proxy) || !Package.Matches(Path.Combine(game, Package.Proxy), proxy) && !Package.Matches(Path.Combine(game, Package.SecondProxy), proxy))
                 return Package.Proxy;
             string config = Path.Combine(game, Package.Config);
             return File.Exists(config) && IsOurs(config) ? null : Package.Config;

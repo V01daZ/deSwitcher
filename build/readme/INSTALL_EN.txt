@@ -1,12 +1,11 @@
-﻿deSwitcher 3.5.4 - how to install
+﻿deSwitcher 3.5.5 - how to install
 =================================
 
 deSwitcher brings C# mods back to People Playground 1.28 and checks every mod before it runs.
 
-EASIEST WAY: STEAM
-Subscribe to deSwitcher in the Steam Workshop, then open
-  steamapps\workshop\content\1118200\3860961146\deSwitcher
-run deSwitcher.exe and press "Enable mods". Stay subscribed: new versions install themselves.
+EASIEST WAY: INSTALLER
+deSwitcher-Setup.exe is in the download on deswitchstudio.com/mod/restore-mods. Close the game, open it
+and press Install.
 
 INSTALL FROM THIS ARCHIVE
 1. Close People Playground.
@@ -34,6 +33,7 @@ Checked mods: deswitchstudio.com/mods - there is also a tile for it in the game'
 
 IF SOMETHING DOESN'T WORK
 - No deSwitcher badge in the main menu? Open deSwitcher\deSwitcher.exe once and start the game again.
+- Is your game 32-bit? (Task Manager shows "32 bit" next to People Playground.) After unpacking, open deSwitcher\deSwitcher.exe once: it puts the right files in place.
 - Open deSwitcher\deSwitcher.exe in the game folder to see your mods, quarantine and settings.
 - Some antivirus programs flag version.dll or winhttp.dll. It is Unity Doorstop, the open source loader that BepInEx uses too.
 - To start the game once without mods, hold Shift while it starts.

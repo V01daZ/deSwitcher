@@ -118,7 +118,7 @@ namespace DeSwitcher.Patcher.Logic
 
         public void RefreshInstalled() => Installed = (File.Exists(Paths.Proxy(Game)) || SecondDoor.IsOurs(Game, OwnProxy)) && OwnConfig();
 
-        private string OwnProxy => SecondDoor.Source(Paths.Home(Game));
+        private string OwnProxy => SecondDoor.Source(Paths.Home(Game), Game);
 
         public bool Leftover => Game != null && !Installed && (OwnConfig() || File.Exists(Path.Combine(Paths.Home(Game), "deSwitcher.Core.dll")));
 
@@ -129,8 +129,7 @@ namespace DeSwitcher.Patcher.Logic
         {
             if (OwnConfig())
                 return;
-            string source = Path.Combine(Paths.DoorstopSource(Game), "version.dll");
-            if (File.Exists(Paths.Proxy(Game)) && Payload.Differ(source, Paths.Proxy(Game)))
+            if (File.Exists(Paths.Proxy(Game)) && Payload.Differ(OwnProxy, Paths.Proxy(Game)))
                 File.Copy(Paths.Proxy(Game), Paths.Proxy(Game) + Before, true);
             if (File.Exists(Paths.DoorstopConfig(Game)))
                 File.Copy(Paths.DoorstopConfig(Game), Paths.DoorstopConfig(Game) + Before, true);
@@ -226,7 +225,7 @@ namespace DeSwitcher.Patcher.Logic
                 File.WriteAllText(Path.Combine(Paths.Home(Game), "migrated.txt"), "");
             Hook.Remove(managed);
             KeepOther();
-            File.Copy(Path.Combine(Paths.DoorstopSource(Game), "version.dll"), Paths.Proxy(Game), true);
+            File.Copy(OwnProxy, Paths.Proxy(Game), true);
             File.Copy(Path.Combine(Paths.DoorstopSource(Game), "doorstop_config.ini"), Paths.DoorstopConfig(Game), true);
             SecondDoor.Put(Game, OwnProxy);
             RefreshInstalled();
@@ -286,8 +285,8 @@ namespace DeSwitcher.Patcher.Logic
 
         public bool PayloadOutdated() => !PayloadOlder() && (
             (!RunsFromGame && Payload.Differs(payloadDir, Game))
-            || Payload.Differ(Path.Combine(payloadDir, "Doorstop", "version.dll"), Paths.Proxy(Game))
-            || SecondDoor.Missing(Game, SecondDoor.Source(payloadDir))
+            || Payload.Differ(SecondDoor.Source(payloadDir, Game), Paths.Proxy(Game))
+            || SecondDoor.Missing(Game, SecondDoor.Source(payloadDir, Game))
             || Hook.IsApplied(GameLocator.ManagedDir(Game)));
 
         public static bool GameRunning()

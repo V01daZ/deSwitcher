@@ -21,6 +21,7 @@
     <Compile Include="..\Patcher\Views\SwitchLogo.cs" Link="SwitchLogo.cs" />
     <Compile Include="..\Patcher\DotNet.cs" Link="DotNet.cs" />
     <Compile Include="..\Core\Signature.cs" Link="Signature.cs" />
+    <Compile Include="..\Core\GameBits.cs" Link="GameBits.cs" />
     <Compile Include="..\Boot\UpdateKey.cs" Link="UpdateKey.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(PayloadZip)' != ''">

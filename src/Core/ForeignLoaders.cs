@@ -17,7 +17,7 @@ namespace DeSwitcher.Core
             foreach (string name in Proxies)
             {
                 string path = Path.Combine(gameDir, name);
-                if (File.Exists(path) && Hash(path) != own)
+                if (File.Exists(path) && Hash(path) != own && !GameBits.Unfit(gameDir, path))
                     found.Add(path);
             }
 
@@ -29,8 +29,8 @@ namespace DeSwitcher.Core
 
         public static string ActiveRePpg(string gameDir, string ownProxy)
         {
-            string dir = Path.Combine(gameDir, "RE_PPG");
-            return Directory.Exists(dir) && File.Exists(Path.Combine(gameDir, SecondDoor.Name)) && !SecondDoor.IsOurs(gameDir, ownProxy) && !File.Exists(Path.Combine(dir, RePpgOffFile)) ? dir : null;
+            string dir = Path.Combine(gameDir, "RE_PPG"), door = Path.Combine(gameDir, SecondDoor.Name);
+            return Directory.Exists(dir) && File.Exists(door) && !GameBits.Unfit(gameDir, door) && !SecondDoor.IsOurs(gameDir, ownProxy) && !File.Exists(Path.Combine(dir, RePpgOffFile)) ? dir : null;
         }
 
         public const string RePpgOffFile = "disable-runtime.flag";

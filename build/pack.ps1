@@ -28,6 +28,8 @@ foreach ($f in "deSwitcher.Runtime.dll", "deSwitcher.Core.dll", "deSwitcher.Mode
     if (Test-Path "$runtime\$f") { Copy-Item "$runtime\$f" $homeDir -Force }
 }
 
+& "$PSScriptRoot\harmony.ps1" (Join-Path $homeDir "0Harmony.dll")
+
 Copy-Item "$root\src\Legacy\bin\$cfg\net472\deSwitcher.Legacy.dll" $homeDir -Force
 
 Copy-Item "$root\src\Compiler\bin\$cfg\net48\*" $comp -Recurse -Force
